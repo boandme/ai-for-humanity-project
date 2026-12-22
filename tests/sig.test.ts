@@ -88,3 +88,10 @@ MAY CAUSE DIZZINESS`;
     expect(plan.sentence).toContain("only when needed for pain");
   });
 });
+
+describe("auxiliary stickers", () => {
+  it("picks up a food instruction printed on a sticker rather than in the sig", () => {
+    const p = parseLabel("IBUPROFEN 600 MG TABLET\nTAKE 1 TABLET BY MOUTH EVERY 6 HOURS AS NEEDED FOR PAIN\nQTY: 20\nTAKE WITH FOOD OR MILK");
+    expect(p.food?.value).toBe("with food or milk");
+  });
+});

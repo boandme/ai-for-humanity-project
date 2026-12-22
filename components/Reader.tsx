@@ -198,7 +198,7 @@ export function Reader() {
                 {parsed.amount && parsed.amount.value.min !== parsed.amount.value.max && (
                   <p className="mt-2 text-sm text-muted">The label gives a range; the picture shows the most per dose. Ask your pharmacist how many to take.</p>
                 )}
-                {parsed.frequency?.value.everyHours && (
+                {parsed.frequency?.value.everyHours && !parsed.asNeeded && (
                   <p className="mt-2 text-sm text-muted">The label says every {parsed.frequency.value.everyHours} hours; the times above are a guide for a waking day.</p>
                 )}
                 <dl className="mt-5 grid gap-3 sm:grid-cols-2">

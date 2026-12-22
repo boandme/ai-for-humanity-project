@@ -216,6 +216,11 @@ export function parseLabel(raw: string): ParsedLabel {
   const ref = /\bREFILLS?[:.]?\s*(\d+|NONE|NO)\b/.exec(text);
   if (ref) out.refills = { value: /^\d+$/.test(ref[1]) ? Number(ref[1]) : 0, source: ref[0], certainty: 1 };
   for (const [re, w] of WARNINGS) if (re.test(text)) out.warnings.push(w);
+  // auxiliary stickers often carry the food instruction ("TAKE WITH FOOD OR MILK")
+  if (!out.food) {
+    const food = /WITH (FOOD|MEALS?|A MEAL)( OR MILK)?|ON AN EMPTY STOMACH/.exec(text);
+    if (food) out.food = { value: food[0].toLowerCase(), source: food[0], certainty: 0.9 };
+  }
   return out;
 }
 
@@ -260,7 +265,7 @@ export function dailyPlan(p: ParsedLabel): Plan {
     reasons,
     perDay,
     slots: p.slots?.value,
-    sentence: `${cap(p.verb?.value ?? "take")} ${doseText}, ${f.label}. That is ${totalText} a day.`,
+    sentence: f.perDay === 1 ? `${cap(p.verb?.value ?? "take")} ${doseText}, ${f.label}.` : `${cap(p.verb?.value ?? "take")} ${doseText}, ${f.label}. That is ${totalText} a day.`,
   };
 }
 

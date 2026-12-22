@@ -46,3 +46,8 @@ html[data-contrast="high"] .text-muted { color: #e5e7eb !important; }
 html[data-contrast="high"] .btn-ghost { background: #000; color: #fff; border-color: #fff; }
 html[data-contrast="high"] .btn-primary { background: #ffd400; color: #000; }
 html[data-contrast="high"] header, html[data-contrast="high"] footer { background: #000 !important; border-color: #fff; }
+html[data-contrast="high"] .bg-paper, html[data-contrast="high"] .bg-brand-soft, html[data-contrast="high"] .bg-white { background: #000 !important; border: 1px solid #fff; color: #fff; }
+html[data-contrast="high"] .field { background: #000; color: #fff; border-color: #fff; }
+html[data-contrast="high"] .text-ink, html[data-contrast="high"] .text-brand-dark { color: #fff !important; }
+html[data-contrast="high"] .text-brand { color: #ffd400 !important; }
+html[data-contrast="high"] .border-brand { border-color: #ffd400 !important; }
