@@ -1,0 +1,40 @@
+import { NextResponse } from "next/server";
+
+/**
+ * Normalise an OCR'd drug name with the NLM RxNorm approximate-match API, then look up the patient-friendly
+ * MedlinePlus page through MedlinePlus Connect. Both are free public NLM services that need no key.
+ * Only the drug name is sent, never other label text.
+ */
+export async function GET(req: Request) {
+  const term = (new URL(req.url).searchParams.get("term") ?? "").replace(/[^A-Za-z0-9 \-]/g, " ").trim().slice(0, 60);
+  if (term.length < 3) return NextResponse.json({ ok: false, error: "Give at least three letters of the drug name." }, { status: 400 });
+  try {
+    const r = await fetch(`https://rxnav.nlm.nih.gov/REST/approximateTerm.json?term=${encodeURIComponent(term)}&maxEntries=5`, { signal: AbortSignal.timeout(8000) });
+    const d = await r.json();
+    const cands: { rxcui: string; name?: string; score: string }[] = d?.approximateGroup?.candidate ?? [];
+    const best = cands.find((c) => c.name) ?? cands[0];
+    if (!best) return NextResponse.json({ ok: true, match: null });
+    let name = best.name;
+    if (!name) {
+      const p = await fetch(`https://rxnav.nlm.nih.gov/REST/rxcui/${best.rxcui}/properties.json`, { signal: AbortSignal.timeout(8000) }).then((x) => x.json());
+      name = p?.properties?.name;
+    }
+    let link: string | null = null;
+    try {
+      const m = await fetch(
+        `https://connect.medlineplus.gov/service?mainSearchCriteria.v.cs=2.16.840.1.113883.6.88&mainSearchCriteria.v.c=${best.rxcui}&knowledgeResponseType=application/json`,
+        { signal: AbortSignal.timeout(8000) },
+      ).then((x) => x.json());
+      const href: string | undefined = m?.feed?.entry?.[0]?.link?.[0]?.href;
+      if (href && href.startsWith("https://medlineplus.gov/")) link = href.split("?")[0];
+    } catch {
+      link = null;
+    }
+    return NextResponse.json(
+      { ok: true, match: { rxcui: best.rxcui, name, score: Number(best.score) }, medlineplus: link },
+      { headers: { "Cache-Control": "public, max-age=86400" } },
+    );
+  } catch {
+    return NextResponse.json({ ok: false, error: "The NLM drug-name service didn't answer. The label text is still shown." }, { status: 502 });
+  }
+}

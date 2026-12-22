@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import { cleanOcr, dailyPlan, parseInstruction, parseLabel } from "@/lib/sig";
+
+const P = (s: string) => parseInstruction(s.toUpperCase());
+
+describe("sig phrasings", () => {
+  const cases: [string, number, number | null, string][] = [
+    ["Take 1 tablet by mouth once daily", 1, 1, "tablet"],
+    ["TAKE TWO TABLETS BY MOUTH TWICE DAILY", 2, 2, "tablet"],
+    ["Take one capsule by mouth three times a day for 10 days", 1, 3, "capsule"],
+    ["take 1 tab po bid", 1, 2, "tablet"],
+    ["Take 1 tablet by mouth every 6 hours", 1, 4, "tablet"],
+    ["Take 1 tablet by mouth every 8 hours", 1, 3, "tablet"],
+    ["Inhale 2 puffs by mouth four times daily", 2, 4, "puff"],
+    ["Instill 1 drop into each eye at bedtime", 1, 1, "drop"],
+    ["Take 1/2 tablet by mouth every morning", 0.5, 1, "tablet"],
+    ["Take 1 tablet by mouth once a week", 1, null, "tablet"],
+    ["Take 10 mL by mouth twice a day", 10, 2, "mL"],
+  ];
+  for (const [s, amt, perDay, form] of cases) {
+    it(s, () => {
+      const p = P(s);
+      expect(p.amount?.value.min).toBe(amt);
+      expect(p.frequency?.value.perDay ?? null).toBe(perDay);
+      expect(p.form?.value).toBe(form);
+    });
+  }
+  it("ranges and as-needed with a maximum", () => {
+    const p = P("Take 1 to 2 tablets by mouth every 4 to 6 hours as needed for pain. Do not exceed 8 tablets in 24 hours");
+    expect(p.amount?.value).toEqual({ min: 1, max: 2 });
+    expect(p.asNeeded?.value.reason).toBe("pain");
+    expect(p.maxPerDay?.value).toBe(8);
+    expect(p.frequency?.value.everyHours).toBe(4);
+  });
+  it("slots follow the frequency and time of day", () => {
+    expect(P("Take 1 tablet daily").slots?.value).toEqual(["morning"]);
+    expect(P("Take 1 tablet by mouth at bedtime").slots?.value).toEqual(["bedtime"]);
+    expect(P("Take 1 tablet twice daily").slots?.value).toEqual(["morning", "evening"]);
+    expect(P("Take 1 tablet four times a day").slots?.value).toEqual(["morning", "midday", "evening", "bedtime"]);
+  });
+  it("food instructions", () => {
+    expect(P("Take 1 tablet by mouth twice daily with food").food?.value).toBe("with food");
+    expect(P("Take 1 tablet by mouth every morning on an empty stomach").food?.value).toBe("on an empty stomach");
+  });
+});
+
+describe("the Davis et al. example", () => {
+  it("states the daily total explicitly: 2 tablets twice daily is 4 tablets a day", () => {
+    const p = parseLabel("TAKE TWO TABLETS BY MOUTH TWICE DAILY");
+    const plan = dailyPlan(p);
+    expect(plan.ok).toBe(true);
+    expect(plan.perDay).toEqual({ min: 4, max: 4 });
+    expect(plan.sentence).toContain("4 tablets a day");
+  });
+});
+
+describe("whole labels and OCR noise", () => {
+  const label = `SAMPLE PHARMACY  (555) 010-0000
+RX# 0012345   DR. A. EXAMPLE
+JORDAN SAMPLE
+LISINOPRIL 10 MG TABLET
+TAKE l TABLET BY MOUTH
+ONCE DAILY
+QTY: 30   REFILLS: 2
+MAY CAUSE DIZZINESS`;
+  it("finds drug, strength, instruction across lines, quantity, refills and warnings", () => {
+    const p = parseLabel(label);
+    expect(p.drug?.value.name).toBe("LISINOPRIL");
+    expect(p.drug?.value.strength).toBe("10 MG");
+    expect(p.instruction).toBe("TAKE 1 TABLET BY MOUTH ONCE DAILY");
+    expect(p.quantity?.value).toBe(30);
+    expect(p.refills?.value).toBe(2);
+    expect(p.warnings).toContain("May cause drowsiness or dizziness");
+    expect(p.fixes.length).toBe(1);
+  });
+  it("cleans common OCR confusions", () => {
+    expect(cleanOcr("TAKE I CAPSULE").text).toBe("TAKE 1 CAPSULE");
+    expect(cleanOcr("QTY: 3O").text).toBe("QTY: 30");
+  });
+  it("refuses to make a plan when key parts are missing", () => {
+    const plan = dailyPlan(parseLabel("LISINOPRIL 10 MG\nUSE AS DIRECTED"));
+    expect(plan.ok).toBe(false);
+    expect(plan.reasons.join(" ")).toMatch(/amount|often/);
+  });
+  it("as-needed medicines get no fixed schedule", () => {
+    const plan = dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH EVERY 6 HOURS AS NEEDED FOR PAIN"));
+    expect(plan.slots).toEqual([]);
+    expect(plan.sentence).toContain("only when needed for pain");
+  });
+});

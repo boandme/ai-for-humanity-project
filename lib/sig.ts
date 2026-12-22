@@ -1,0 +1,267 @@
+/**
+ * Parse the free-text instructions ("sig") and key fields from a US prescription container label.
+ * Only restructures what the label says; it never adds or infers dosing that isn't written.
+ */
+
+export type Slot = "morning" | "midday" | "evening" | "bedtime";
+
+export interface Field<T> {
+  value: T;
+  /** text on the label this came from */
+  source: string;
+  /** 0..1 parser certainty */
+  certainty: number;
+}
+
+export interface ParsedLabel {
+  instruction: string | null;
+  verb?: Field<string>;
+  amount?: Field<{ min: number; max: number }>;
+  form?: Field<string>;
+  route?: Field<string>;
+  frequency?: Field<{ perDay: number | null; perWeek?: number; everyHours?: number; everyOtherDay?: boolean; label: string }>;
+  slots?: Field<Slot[]>;
+  asNeeded?: Field<{ reason?: string }>;
+  maxPerDay?: Field<number>;
+  duration?: Field<string>;
+  food?: Field<string>;
+  drug?: Field<{ name: string; strength?: string }>;
+  quantity?: Field<number>;
+  refills?: Field<number>;
+  warnings: string[];
+  fixes: string[];
+}
+
+const WORD_NUM: Record<string, number> = {
+  ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5, SIX: 6, SEVEN: 7, EIGHT: 8, NINE: 9, TEN: 10, HALF: 0.5, "ONE-HALF": 0.5, "ONE HALF": 0.5,
+};
+
+const FORMS: [RegExp, string][] = [
+  [/TABLETS?|TABS?\b/, "tablet"],
+  [/CAPSULES?|CAPS?\b/, "capsule"],
+  [/PUFFS?|INHALATIONS?/, "puff"],
+  [/DROPS?|GTTS?\b/, "drop"],
+  [/TEASPOONS?(FUL)?|TSP\b/, "teaspoon"],
+  [/TABLESPOONS?(FUL)?|TBSP\b/, "tablespoon"],
+  [/\bML\b|MILLILITERS?/, "mL"],
+  [/PATCH(ES)?/, "patch"],
+  [/SPRAYS?/, "spray"],
+  [/UNITS?\b/, "unit"],
+  [/APPLICATIONS?|APPLICATORFULS?/, "application"],
+];
+
+const ROUTES: [RegExp, string][] = [
+  [/BY MOUTH|ORALLY|\bPO\b/, "by mouth"],
+  [/UNDER THE TONGUE|SUBLINGUAL(LY)?/, "under the tongue"],
+  [/INTO (THE )?(AFFECTED |EACH |BOTH |LEFT |RIGHT )?EYES?/, "in the eye"],
+  [/INTO (THE )?(AFFECTED |EACH |BOTH |LEFT |RIGHT )?EARS?/, "in the ear"],
+  [/IN(TO)? EACH NOSTRIL|NASALLY|INTRANASAL/, "in the nose"],
+  [/BY INHALATION|INHALED|INHALE/, "inhaled"],
+  [/TOPICALLY|TO (THE )?(AFFECTED )?(AREA|SKIN)|ON THE SKIN/, "on the skin"],
+  [/SUBCUTANEOUS(LY)?|UNDER THE SKIN/, "injected under the skin"],
+  [/RECTALLY/, "rectally"],
+  [/VAGINALLY/, "vaginally"],
+];
+
+/** Common OCR confusions in label text. Returns corrected text and a list of what was changed. */
+export function cleanOcr(text: string): { text: string; fixes: string[] } {
+  const fixes: string[] = [];
+  let t = text.toUpperCase().replace(/[“”]/g, '"').replace(/[’‘]/g, "'");
+  // "TAKE l TABLET" / "TAKE I TABLET" -> 1 ; "TAKE O.5" -> 0.5 ; letter O in numbers
+  t = t.replace(/\b(TAKE|USE|INHALE|INSTILL|APPLY|CHEW|PLACE|INSERT)\s+([LI|])\s+(?=[A-Z])/g, (m, v) => {
+    fixes.push(`read "${m.trim()}" as "${v} 1"`);
+    return `${v} 1 `;
+  });
+  t = t.replace(/\b(\d+)O\b/g, (m, d) => {
+    fixes.push(`read "${m}" as "${d}0"`);
+    return `${d}0`;
+  });
+  t = t.replace(/[ \t]+/g, " ");
+  return { text: t, fixes };
+}
+
+function parseAmount(s: string): { min: number; max: number; source: string } | null {
+  const num = "(\\d+\\/\\d+|\\d+(?:\\.\\d+)?|ONE-HALF|ONE HALF|HALF|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN)";
+  const toN = (x: string) => {
+    if (/^\d+\/\d+$/.test(x)) {
+      const [a, b] = x.split("/").map(Number);
+      return a / b;
+    }
+    return WORD_NUM[x] ?? Number(x);
+  };
+  const range = new RegExp(`\\b${num}\\s*(?:\\(\\s*\\d+\\s*\\)\\s*)?(?:TO|-|OR)\\s*${num}\\b`).exec(s);
+  if (range) return { min: toN(range[1]), max: toN(range[2]), source: range[0] };
+  const single = new RegExp(`\\b${num}\\b(?:\\s*\\(\\s*\\d+\\s*\\))?`).exec(s);
+  if (single) return { min: toN(single[1]), max: toN(single[1]), source: single[0] };
+  return null;
+}
+
+const SLOTS_BY_COUNT: Record<number, Slot[]> = {
+  1: ["morning"],
+  2: ["morning", "evening"],
+  3: ["morning", "midday", "evening"],
+  4: ["morning", "midday", "evening", "bedtime"],
+};
+
+export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction" | "drug" | "quantity" | "refills" | "warnings" | "fixes"> {
+  const s = instr;
+  const out: ReturnType<typeof parseInstruction> = {};
+  const verb = /\b(TAKE|INHALE|INSTILL|APPLY|USE|CHEW|DISSOLVE|PLACE|INSERT|INJECT|SPRAY|SWISH|DRINK|GIVE)\b/.exec(s);
+  if (verb) out.verb = { value: verb[1].toLowerCase(), source: verb[0], certainty: 1 };
+  const afterVerb = verb ? s.slice(verb.index + verb[0].length) : s;
+  const amt = parseAmount(afterVerb.slice(0, 40));
+  if (amt) out.amount = { value: { min: amt.min, max: amt.max }, source: amt.source, certainty: 1 };
+  for (const [re, name] of FORMS) {
+    const m = re.exec(afterVerb);
+    if (m) {
+      out.form = { value: name, source: m[0], certainty: 1 };
+      break;
+    }
+  }
+  for (const [re, name] of ROUTES) {
+    const m = re.exec(s);
+    if (m) {
+      out.route = { value: name, source: m[0], certainty: 1 };
+      break;
+    }
+  }
+  // frequency
+  const freqRules: [RegExp, (m: RegExpExecArray) => NonNullable<ParsedLabel["frequency"]>["value"], Slot[] | null][] = [
+    [/EVERY OTHER DAY|\bQOD\b/, () => ({ perDay: null, everyOtherDay: true, label: "every other day" }), ["morning"]],
+    [/ONCE (A|EVERY|PER) WEEK|\bWEEKLY\b|ONE TIME (A|PER|EACH) WEEK/, () => ({ perDay: null, perWeek: 1, label: "once a week" }), ["morning"]],
+    [/EVERY (\d+) (TO \d+ )?HOURS?|\bQ(\d+)H\b/, (m) => {
+      const h = Number(m[1] ?? m[3]);
+      return { perDay: Math.floor(24 / h), everyHours: h, label: `every ${h} hours` };
+    }, null],
+    [/FOUR TIMES (A |PER |EACH )?DAY|FOUR TIMES DAILY|\bQID\b|4 TIMES (A |PER )?DAY|4 TIMES DAILY/, () => ({ perDay: 4, label: "4 times a day" }), null],
+    [/THREE TIMES (A |PER |EACH )?DAY|THREE TIMES DAILY|\bTID\b|3 TIMES (A |PER )?DAY|3 TIMES DAILY/, () => ({ perDay: 3, label: "3 times a day" }), null],
+    [/TWICE (A |PER |EACH )?DAY|TWICE DAILY|TWO TIMES (A |PER |EACH )?DAY|TWO TIMES DAILY|\bBID\b|2 TIMES (A |PER )?DAY|2 TIMES DAILY/, () => ({ perDay: 2, label: "2 times a day" }), null],
+    [/AT BEDTIME|\bQHS\b|AT NIGHT|EVERY NIGHT|NIGHTLY/, () => ({ perDay: 1, label: "once a day at bedtime" }), ["bedtime"]],
+    [/EVERY MORNING|IN THE MORNING|EACH MORNING/, () => ({ perDay: 1, label: "once a day in the morning" }), ["morning"]],
+    [/EVERY EVENING|IN THE EVENING/, () => ({ perDay: 1, label: "once a day in the evening" }), ["evening"]],
+    [/ONCE (A |PER |EACH )?DAY|ONCE DAILY|\bDAILY\b|EVERY DAY|\bQD\b|ONE TIME (A |PER |EACH )?DAY|1 TIME (A |PER )?DAY/, () => ({ perDay: 1, label: "once a day" }), null],
+  ];
+  for (const [re, f, slots] of freqRules) {
+    const m = re.exec(s);
+    if (m) {
+      const v = f(m);
+      out.frequency = { value: v, source: m[0], certainty: 1 };
+      let sl: Slot[] | null = slots;
+      if (!sl && v.perDay) sl = SLOTS_BY_COUNT[v.perDay] ?? null;
+      // a stated time of day refines a once-daily slot
+      if (v.perDay === 1 && !slots) {
+        if (/BEDTIME|AT NIGHT/.test(s)) sl = ["bedtime"];
+        else if (/EVENING/.test(s)) sl = ["evening"];
+      }
+      if (sl) out.slots = { value: sl, source: m[0], certainty: v.everyHours && v.everyHours < 6 ? 0.6 : 1 };
+      break;
+    }
+  }
+  const prn = /\b(AS NEEDED|IF NEEDED|WHEN NEEDED|\bPRN\b)(?:\s+(?:FOR|TO)\s+([A-Z ]+?))?(?=[.,;]|\s+(?:DO NOT|NOT TO|MAX|UP TO|$)|$)/.exec(s);
+  if (prn) out.asNeeded = { value: { reason: prn[2]?.trim().toLowerCase() }, source: prn[0], certainty: 1 };
+  const max = /(?:DO NOT EXCEED|NOT TO EXCEED|NO MORE THAN|MAXIMUM OF|MAX(?:IMUM)?:?|UP TO)\s+(\d+)\s*[A-Z]*\s*(?:IN|PER|EVERY|A)\s*(?:24 HOURS|DAY)/.exec(s);
+  if (max) out.maxPerDay = { value: Number(max[1]), source: max[0], certainty: 1 };
+  const dur = /FOR (\d+|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN|FOURTEEN) (DAYS?|WEEKS?)|UNTIL (ALL )?(GONE|FINISHED)/.exec(s);
+  if (dur) out.duration = { value: dur[0].toLowerCase(), source: dur[0], certainty: 1 };
+  const food = /WITH (FOOD|MEALS?|A MEAL|MILK)|ON AN EMPTY STOMACH|BEFORE (MEALS|BREAKFAST|EATING)|AFTER (MEALS|EATING)|30 MINUTES BEFORE [A-Z ]+/.exec(s);
+  if (food) out.food = { value: food[0].toLowerCase(), source: food[0], certainty: 1 };
+  return out;
+}
+
+const WARNINGS: [RegExp, string][] = [
+  [/MAY CAUSE (DROWSINESS|DIZZINESS)/, "May cause drowsiness or dizziness"],
+  [/(DO NOT|AVOID) (DRINK(ING)? )?ALCOHOL/, "Avoid alcohol"],
+  [/AVOID (PROLONGED )?(EXPOSURE TO )?(SUN|SUNLIGHT)/, "Avoid too much sun"],
+  [/FINI?SH ALL|COMPLETE (THE )?(ENTIRE|FULL)/, "Finish all of this medicine"],
+  [/SHAKE WELL/, "Shake well before use"],
+  [/REFRIGERATE|KEEP (IN )?(THE )?REFRIGERATOR/, "Keep in the refrigerator"],
+  [/DO NOT CRUSH|SWALLOW WHOLE/, "Swallow whole, do not crush or chew"],
+  [/FOR EXTERNAL USE ONLY/, "For use on the skin only"],
+  [/GRAPEFRUIT/, "Avoid grapefruit"],
+];
+
+/** Parse the whole OCR text of a label. */
+export function parseLabel(raw: string): ParsedLabel {
+  const { text, fixes } = cleanOcr(raw);
+  const lines = text.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  // instruction: from the first line starting with a dosing verb up to the next field-like line
+  let instruction: string | null = null;
+  const verbRe = /^(TAKE|INHALE|INSTILL|APPLY|USE|CHEW|DISSOLVE|PLACE|INSERT|INJECT|SPRAY|SWISH|DRINK|GIVE)\b/;
+  const fieldRe = /^(QTY|QUANTITY|REFILLS?|RX|DR\.?|PRESCRIBER|DATE|FILLED|DISCARD|EXP|NDC|MFG|PHARMACIST|USE BEFORE|ORIGINAL)/;
+  const i0 = lines.findIndex((l) => verbRe.test(l));
+  if (i0 >= 0) {
+    const parts = [lines[i0]];
+    for (let i = i0 + 1; i < lines.length && parts.length < 4; i++) {
+      if (fieldRe.test(lines[i]) || /\b\d+\s?(MG|MCG|G|ML|%)\b/.test(lines[i])) break;
+      parts.push(lines[i]);
+    }
+    instruction = parts.join(" ").replace(/\s+/g, " ").trim();
+  }
+  const out: ParsedLabel = { instruction, warnings: [], fixes, ...(instruction ? parseInstruction(instruction) : {}) };
+  // drug + strength: a line with a strength unit, not the instruction
+  const strengthRe = /\b(\d+(?:\.\d+)?\s?(?:MG|MCG|G|ML|%|UNITS?)(?:\/\d*\s?(?:ML|MG|ACTUATION))?)\b/;
+  const drugLine = lines.find((l) => strengthRe.test(l) && !verbRe.test(l) && !fieldRe.test(l));
+  if (drugLine) {
+    const st = strengthRe.exec(drugLine)!;
+    const name = drugLine
+      .slice(0, st.index)
+      .replace(/^(RX|DRUG|MEDICATION)[:#]?\s*/, "")
+      .replace(/[^A-Z\- ]/g, " ")
+      .trim()
+      .replace(/\s+/g, " ");
+    if (name.length >= 3) out.drug = { value: { name, strength: st[1].replace(/\s+/g, " ") }, source: drugLine, certainty: 0.8 };
+  }
+  const qty = /\b(?:QTY|QUANTITY)[:.]?\s*(\d+)/.exec(text);
+  if (qty) out.quantity = { value: Number(qty[1]), source: qty[0], certainty: 1 };
+  const ref = /\bREFILLS?[:.]?\s*(\d+|NONE|NO)\b/.exec(text);
+  if (ref) out.refills = { value: /^\d+$/.test(ref[1]) ? Number(ref[1]) : 0, source: ref[0], certainty: 1 };
+  for (const [re, w] of WARNINGS) if (re.test(text)) out.warnings.push(w);
+  return out;
+}
+
+export interface Plan {
+  ok: boolean;
+  reasons: string[];
+  perDay?: { min: number; max: number };
+  slots?: Slot[];
+  sentence?: string;
+}
+
+const UNIT_PL = (u: string, n: number) => (n === 1 || u === "mL" ? u : `${u}s`);
+const fmtN = (n: number) => (n === 0.5 ? "half a" : Number.isInteger(n) ? String(n) : String(n));
+
+/** Turn a parsed label into a daily plan, or explain why it won't (never guesses). */
+export function dailyPlan(p: ParsedLabel): Plan {
+  const reasons: string[] = [];
+  if (!p.instruction) reasons.push("No dosing instruction found on the label.");
+  if (!p.amount) reasons.push("The amount per dose wasn't found.");
+  if (!p.frequency) reasons.push("How often to take it wasn't found.");
+  if (reasons.length) return { ok: false, reasons };
+  const a = p.amount!.value;
+  const f = p.frequency!.value;
+  const unit = p.form?.value ?? "dose";
+  const doseText = a.min === a.max ? `${fmtN(a.min)} ${UNIT_PL(unit, a.min)}` : `${fmtN(a.min)} to ${fmtN(a.max)} ${UNIT_PL(unit, a.max)}`;
+  if (p.asNeeded) {
+    const max = p.maxPerDay ? ` No more than ${p.maxPerDay.value} in 24 hours.` : "";
+    return {
+      ok: true,
+      reasons,
+      slots: [],
+      sentence: `${cap(p.verb?.value ?? "take")} ${doseText} ${f.label} only when needed${p.asNeeded.value.reason ? ` for ${p.asNeeded.value.reason}` : ""}.${max}`,
+    };
+  }
+  if (f.perDay === null) {
+    return { ok: true, reasons, slots: p.slots?.value ?? [], sentence: `${cap(p.verb?.value ?? "take")} ${doseText} ${f.label}.` };
+  }
+  const perDay = { min: a.min * f.perDay, max: a.max * f.perDay };
+  const totalText = perDay.min === perDay.max ? `${fmtN(perDay.min)} ${UNIT_PL(unit, perDay.min)}` : `${fmtN(perDay.min)} to ${fmtN(perDay.max)} ${UNIT_PL(unit, perDay.max)}`;
+  return {
+    ok: true,
+    reasons,
+    perDay,
+    slots: p.slots?.value,
+    sentence: `${cap(p.verb?.value ?? "take")} ${doseText}, ${f.label}. That is ${totalText} a day.`,
+  };
+}
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
