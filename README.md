@@ -1,6 +1,6 @@
 # ClearLabel
 
-**Live site: https://boandme.github.io/ai-for-humanity-project/**
+**Live site: https://boandme.github.io/clearlabel/**
 
 Photograph a prescription label: on-device OCR (Tesseract LSTM via tesseract.js) reads it, a tested parser turns the instructions
 into a structured, large-print, pictogram daily schedule with the total per day, and the browser reads it aloud. Uncertain fields are

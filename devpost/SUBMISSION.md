@@ -76,5 +76,5 @@ People with low vision face the same tiny print. Phone apps that read text aloud
 Next.js, React, TypeScript, Tailwind CSS, tesseract.js, Tesseract OCR (LSTM), WebAssembly, Web Speech API, NLM RxNorm API, MedlinePlus Connect, Vitest, Playwright, GitHub Pages
 
 # Links
-- GitHub: https://github.com/boandme/ai-for-humanity-project
-- Website: https://boandme.github.io/ai-for-humanity-project/
+- GitHub: https://github.com/boandme/clearlabel
+- Website: https://boandme.github.io/clearlabel/
