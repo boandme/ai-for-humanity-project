@@ -22,7 +22,7 @@ export default function How() {
       </p>
       <h2 className="mt-8 text-xl font-semibold">3. Drug name matching</h2>
       <p className="mt-2">
-        Only the drug-name line is sent to the server, which asks the NLM RxNorm approximate-match service to correct misreadings, then MedlinePlus
+        Only the drug name is sent out: to the NLM RxNorm approximate-match service to correct misreadings, then to MedlinePlus
         Connect for a patient-friendly information page. No other label text, and no photo, leaves the device.
       </p>
       <h2 className="mt-8 text-xl font-semibold">4. Showing the day, safely</h2>

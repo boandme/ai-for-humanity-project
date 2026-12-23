@@ -1,5 +1,6 @@
 "use client";
 import type { Worker } from "tesseract.js";
+import { BASE_PATH } from "./api-client";
 
 export interface OcrWord {
   text: string;
@@ -20,9 +21,9 @@ async function getWorker(onProgress?: (p: number, status: string) => void): Prom
     workerPromise = (async () => {
       const { createWorker } = await import("tesseract.js");
       return createWorker("eng", 1, {
-        workerPath: "/tesseract/worker.min.js",
-        corePath: "/tesseract/core",
-        langPath: "/tessdata",
+        workerPath: `${BASE_PATH}/tesseract/worker.min.js`,
+        corePath: `${BASE_PATH}/tesseract/core`,
+        langPath: `${BASE_PATH}/tessdata`,
         logger: (m: { progress: number; status: string }) => onProgress?.(m.progress, m.status),
       });
     })();

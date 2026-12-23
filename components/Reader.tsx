@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch, BASE_PATH } from "@/lib/api-client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DoseIcon, SlotIcon } from "./Icons";
 import { dailyPlan, parseLabel, type ParsedLabel, type Slot } from "@/lib/sig";
@@ -51,7 +52,7 @@ export function Reader() {
     setDrug(null);
     if (!name) return;
     const c = new AbortController();
-    fetch(`/api/drug?term=${encodeURIComponent(name)}`, { signal: c.signal })
+    apiFetch(`/api/drug?term=${encodeURIComponent(name)}`, { signal: c.signal })
       .then((r) => r.json())
       .then((d) => d.ok && setDrug(d))
       .catch(() => {});
@@ -108,7 +109,7 @@ export function Reader() {
             <p className="label">Or try a fictional sample label</p>
             <div className="flex flex-wrap gap-2">
               {SAMPLES.map((s) => (
-                <button key={s.key} className="btn btn-ghost text-sm" onClick={() => run(`/samples/${s.key}.png`, `/samples/${s.key}.png`)}>{s.label}</button>
+                <button key={s.key} className="btn btn-ghost text-sm" onClick={() => run(`${BASE_PATH}/samples/${s.key}.png`, `${BASE_PATH}/samples/${s.key}.png`)}>{s.label}</button>
               ))}
             </div>
           </div>

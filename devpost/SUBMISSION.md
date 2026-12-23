@@ -29,9 +29,9 @@ People with low vision face the same tiny print. Phone apps that read text aloud
 - **Refuses to guess.** If the amount or frequency can't be found, it says so and shows the label's own words. Fields the OCR was unsure about are flagged "check with your pharmacist". As-needed medicines get no fixed schedule. You can edit the recognised text and the card updates instantly.
 
 ## How we built it
-- **Frontend and backend:** Next.js (App Router, TypeScript) and Tailwind CSS, with a server API route (`/api/drug`) that proxies the free NLM RxNorm and MedlinePlus Connect services (no keys).
+- **App:** Next.js (App Router, TypeScript) and Tailwind CSS, hosted as a static site on GitHub Pages. One small handler (`/api/drug`) calls the free NLM RxNorm and MedlinePlus Connect services (no keys).
 - **AI on the device:** tesseract.js with Tesseract's English LSTM model. I self-hosted the worker, WASM core and model files so nothing depends on a third-party CDN. Before OCR, the image is upscaled and converted to high-contrast greyscale on a canvas, which helps with glossy, coloured labels.
-- **Label understanding:** a parser I wrote in TypeScript that finds the instruction block (from a dosing verb such as TAKE or INSTILL up to the next field such as QTY), fixes common OCR confusions ("TAKE l TABLET" → 1, "3O" → 30) and extracts each field, keeping the exact source text so it can be traced and highlighted.
+- **Label understanding:** a custom TypeScript parser that finds the instruction block (from a dosing verb such as TAKE or INSTILL up to the next field such as QTY), fixes common OCR confusions ("TAKE l TABLET" → 1, "3O" → 30) and extracts each field, keeping the exact source text so it can be traced and highlighted.
 - **Safety logic:** a daily-plan function that only produces a schedule when amount and frequency are both present, and a field-level confidence that combines OCR word scores with the parser's certainty.
 - **Accessibility:** large type, three text sizes, high contrast, read-aloud, keyboard operation, labelled controls, and a live region that announces results.
 - **Testing:** 20 automated tests (Vitest) covering common phrasings, ranges, as-needed with a maximum, food on stickers, multi-line labels, OCR noise, the "4 tablets a day" example and refusals. The four fictional sample labels were read end to end by the OCR model (word confidence 86–95%).
@@ -73,8 +73,8 @@ People with low vision face the same tiny print. Phone apps that read text aloud
 3. U.S. National Library of Medicine: RxNorm API (https://lhncbc.nlm.nih.gov/RxNav/APIs/) and MedlinePlus Connect (https://medlineplus.gov/medlineplus-connect/).
 
 # Built with
-Next.js, React, TypeScript, Tailwind CSS, tesseract.js, Tesseract OCR (LSTM), WebAssembly, Web Speech API, NLM RxNorm API, MedlinePlus Connect, Vitest, Playwright, Vercel
+Next.js, React, TypeScript, Tailwind CSS, tesseract.js, Tesseract OCR (LSTM), WebAssembly, Web Speech API, NLM RxNorm API, MedlinePlus Connect, Vitest, Playwright, GitHub Pages
 
 # Links
 - GitHub: https://github.com/boandme/ai-for-humanity-project
-- Website: PENDING_DEPLOY
+- Website: https://boandme.github.io/ai-for-humanity-project/
