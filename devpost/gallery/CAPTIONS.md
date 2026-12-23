@@ -1,7 +1,7 @@
 # Gallery captions
 
 1. **01-landing.png**: ClearLabel turns "TAKE TWO TABLETS BY MOUTH TWICE DAILY" into a picture of the day and states the total: 4 tablets a day.
-2. **02-metformin-card.png**: A fictional sample label read on the device by Tesseract's LSTM OCR, with the drug name matched in NLM RxNorm, a pictogram day, food instructions, and how long the bottle lasts.
+2. **02-metformin-card.png**: A fictional sample label read on the device, with the drug name matched in RxNorm, a pictogram day and food instructions.
 3. **03-as-needed.png**: An as-needed pain medicine gets no fixed schedule, only the label's own maximum: no more than 4 in 24 hours.
 4. **04-large-high-contrast.png**: Largest text size and high-contrast mode for low vision, with the antibiotic course's duration and "finish all" warning.
 5. **05-refuses-to-guess.png**: When the text says only "use as directed", ClearLabel won't invent a schedule. It explains what's missing and shows the label's words. (Text edited in the correction box.)
