@@ -32,6 +32,7 @@ export default function How() {
         <li>As-needed medicines get no fixed schedule, only the label&apos;s maximum.</li>
         <li>If the amount or frequency is missing, ClearLabel shows the label text and says it can&apos;t make a schedule. If a field&apos;s OCR confidence is below 75%, it asks you to check.</li>
         <li>Large text, high contrast, and read-aloud through the browser&apos;s speech synthesis.</li>
+        <li>My day merges the cards you add into one page by time of day. Only labels with a clear schedule can be added; as-needed medicines stay in their own list with their limits. It is kept only in this browser.</li>
       </ul>
       <h2 className="mt-8 text-xl font-semibold">5. Testing</h2>
       <p className="mt-2">
