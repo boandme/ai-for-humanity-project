@@ -27,7 +27,7 @@ People with low vision face the same tiny print. Phone apps that read text aloud
 - **Reads it aloud** with the browser's speech synthesis. It also has larger text sizes and a high-contrast mode.
 - **Corrects drug-name misreadings** with the NLM RxNorm approximate-match service ("METFORMIN HCL" → Metformin Hydrochloride), and links to the patient-friendly MedlinePlus page. Only the drug name is sent, never the photo or other label text.
 - **Refuses to guess.** If the amount or frequency can't be found, it says so and shows the label's own words. Fields the OCR was unsure about are flagged "check with your pharmacist". As-needed medicines get no fixed schedule. You can edit the recognised text and the card updates instantly.
-- **My day.** Davis et al. found that taking five or more prescription medicines was itself linked to misunderstanding labels, so each card can be added to one combined page. It lists every medicine under morning, midday, evening and bedtime with its amount and food instruction, keeps as-needed medicines apart with their own limits, reads the whole day aloud, and suggests asking the pharmacist when three or more fall at the same time. It is built only from the labels' own words and stays in the browser.
+- **My day.** Davis et al. found that taking five or more prescription medicines was itself linked to misunderstanding labels, so each card can be added to one combined page. It lists every medicine under morning, midday, evening and bedtime with its amount and food instruction, keeps as-needed medicines apart with their own limits, reads the whole day aloud, prints on one page for the fridge, and suggests asking the pharmacist when three or more fall at the same time. It is built only from the labels' own words and stays in the browser.
 
 ## How we built it
 - **App:** Next.js (App Router, TypeScript) and Tailwind CSS, hosted as a static site on GitHub Pages. One small handler (`/api/drug`) calls the free NLM RxNorm and MedlinePlus Connect services (no keys).
@@ -58,7 +58,7 @@ People with low vision face the same tiny print. Phone apps that read text aloud
 ## What's next
 - Test with patients, pharmacists and low-vision users to see whether the pictogram day improves dosing accuracy, compared with the label alone.
 - Spanish and other languages: both the OCR model and the plain-language output.
-- Reminders, and a printable version of My day to stick on the fridge.
+- Reminders.
 - Better handling of curved bottles (glare detection, guidance to rotate), and of tapers and sliding scales, which are currently shown as text only.
 
 ## Responsible AI

@@ -51,3 +51,10 @@ html[data-contrast="high"] .field { background: #000; color: #fff; border-color:
 html[data-contrast="high"] .text-ink, html[data-contrast="high"] .text-brand-dark { color: #fff !important; }
 html[data-contrast="high"] .text-brand { color: #ffd400 !important; }
 html[data-contrast="high"] .border-brand { border-color: #ffd400 !important; }
+
+/* "Print my day": only the My day card, large, on its own page */
+@media print {
+  body.print-myday *:not(:has(#myday)):not(#myday):not(#myday *) { display: none !important; }
+  body.print-myday #myday { border: none; box-shadow: none; font-size: 18pt; }
+  body.print-myday #myday .no-print { display: none !important; }
+}

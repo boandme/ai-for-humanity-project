@@ -276,15 +276,27 @@ export function Reader() {
 function MyDay({ list, onChange }: { list: DayEntry[]; onChange: (l: DayEntry[]) => void }) {
   const v = dayView(list);
   return (
-    <section className="card p-5" aria-labelledby="myday-h">
+    <section id="myday" className="card p-5" aria-labelledby="myday-h">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="myday-h" className="text-2xl font-semibold">My day</h2>
           <p className="text-sm text-muted">
-            {list.length} medicine{list.length > 1 ? "s" : ""} from {list.length > 1 ? "their" : "its"} labels, on one page. Saved only in this browser.
+            {list.length} medicine{list.length > 1 ? "s" : ""} from {list.length > 1 ? "their" : "its"} labels, on one page.<span className="print:hidden"> Saved only in this browser.</span>
           </p>
         </div>
-        <button className="btn btn-primary" onClick={() => speak(v.speech + " Check with your pharmacist if anything is unclear.")}>🔊 Read my day</button>
+        <div className="no-print flex flex-wrap gap-2">
+          <button className="btn btn-primary" onClick={() => speak(v.speech + " Check with your pharmacist if anything is unclear.")}>🔊 Read my day</button>
+          <button
+            className="btn btn-ghost"
+            onClick={() => {
+              document.body.classList.add("print-myday");
+              window.addEventListener("afterprint", () => document.body.classList.remove("print-myday"), { once: true });
+              window.print();
+            }}
+          >
+            Print my day
+          </button>
+        </div>
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {SLOTS.map((s) => (
@@ -316,7 +328,8 @@ function MyDay({ list, onChange }: { list: DayEntry[]; onChange: (l: DayEntry[])
       {v.busiest && v.busiest.count >= 3 && (
         <p className="mt-3 text-sm text-warn">{v.busiest.count} medicines at the same time of day. Ask your pharmacist whether they can be taken together.</p>
       )}
-      <ul className="mt-4 flex flex-wrap gap-2 text-sm" aria-label="Medicines in my day">
+      <p className="mt-3 hidden text-sm print:block">From the medicine labels. Check with your pharmacist if anything is unclear.</p>
+      <ul className="no-print mt-4 flex flex-wrap gap-2 text-sm" aria-label="Medicines in my day">
         {list.map((e) => (
           <li key={e.id}>
             <button className="btn btn-ghost !py-1" onClick={() => onChange(list.filter((x) => x.id !== e.id))} aria-label={`Remove ${e.name} from my day`}>
