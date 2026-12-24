@@ -27,7 +27,7 @@ export default function Home() {
               {(["morning", "midday", "evening", "bedtime"] as const).map((s) => {
                 const on = s === "morning" || s === "evening";
                 return (
-                  <div key={s} className={`rounded-xl border-2 p-2 text-center ${on ? "border-brand bg-brand-soft" : "border-line opacity-40"}`}>
+                  <div key={s} className={`rounded-xl border-2 p-2 text-center ${on ? "border-brand bg-brand-soft" : "border-dashed border-line text-muted [&_svg]:opacity-40"}`}>
                     <SlotIcon slot={s} className="mx-auto h-10 w-10" />
                     <p className="text-sm font-semibold capitalize">{s}</p>
                     <div className="mt-1 flex min-h-8 justify-center gap-1">{on && <><DoseIcon form="tablet" className="h-7 w-7" /><DoseIcon form="tablet" className="h-7 w-7" /></>}</div>

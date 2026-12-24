@@ -210,7 +210,7 @@ export function Reader() {
                       const whole = Math.floor(n);
                       const frac = n - whole;
                       return (
-                        <div key={s} className={`rounded-xl border-2 p-3 text-center ${on ? "border-brand bg-brand-soft" : "border-line opacity-40"}`}>
+                        <div key={s} className={`rounded-xl border-2 p-3 text-center ${on ? "border-brand bg-brand-soft" : "border-dashed border-line text-muted [&_svg]:opacity-40"}`}>
                           <SlotIcon slot={s} className="mx-auto h-12 w-12 text-ink" />
                           <p className="mt-1 font-semibold">{SLOT_NAMES[s]}</p>
                           <div className="mt-2 flex min-h-9 flex-wrap justify-center gap-1 text-ink">
@@ -300,7 +300,7 @@ function MyDay({ list, onChange }: { list: DayEntry[]; onChange: (l: DayEntry[])
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {SLOTS.map((s) => (
-          <div key={s} className={`rounded-xl border-2 p-3 ${v.bySlot[s].length ? "border-brand bg-brand-soft" : "border-line opacity-50"}`}>
+          <div key={s} className={`rounded-xl border-2 p-3 ${v.bySlot[s].length ? "border-brand bg-brand-soft" : "border-dashed border-line text-muted [&_svg]:opacity-40"}`}>
             <div className="flex items-center gap-2">
               <SlotIcon slot={s} className="h-8 w-8 text-ink" />
               <p className="font-semibold">{SLOT_NAMES[s]}</p>
