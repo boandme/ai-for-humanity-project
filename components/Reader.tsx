@@ -4,6 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { DoseIcon, SlotIcon } from "./Icons";
 import { dailyPlan, parseLabel, type ParsedLabel, type Slot } from "@/lib/sig";
 import { fieldConfidence, recognize, type OcrResult } from "@/lib/ocr";
+import { addEntry, dayView, entryFrom, SLOTS, type DayEntry } from "@/lib/myday";
+
+const DAY_KEY = "clearlabel-myday-v1";
 
 const SAMPLES = [
   { key: "metformin", label: "Two tablets twice daily" },
@@ -46,6 +49,19 @@ export function Reader() {
 
   const parsed: ParsedLabel | null = useMemo(() => (text.trim() ? parseLabel(text) : null), [text]);
   const plan = useMemo(() => (parsed ? dailyPlan(parsed) : null), [parsed]);
+  const [myDay, setMyDay] = useState<DayEntry[]>([]);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(DAY_KEY);
+      if (raw) setMyDay(JSON.parse(raw));
+    } catch {}
+  }, []);
+  const saveDay = (list: DayEntry[]) => {
+    setMyDay(list);
+    try {
+      localStorage.setItem(DAY_KEY, JSON.stringify(list));
+    } catch {}
+  };
 
   useEffect(() => {
     const name = parsed?.drug?.value.name;
@@ -167,7 +183,19 @@ export function Reader() {
               <div className={`card p-5 ${uncertain ? "border-warn" : ""}`}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <p className="text-2xl font-semibold leading-snug">{plan.sentence}</p>
-                  <button className="btn btn-primary shrink-0" onClick={() => speak(speech)}>🔊 Read aloud</button>
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    <button className="btn btn-primary" onClick={() => speak(speech)}>🔊 Read aloud</button>
+                    {parsed && (() => {
+                      const e = entryFrom(parsed, drugName ?? "Unnamed medicine");
+                      if (!e) return null;
+                      const added = myDay.some((x) => x.id === e.id);
+                      return (
+                        <button className="btn btn-ghost" disabled={added} onClick={() => saveDay(addEntry(myDay, e))}>
+                          {added ? "✓ In my day" : "+ Add to my day"}
+                        </button>
+                      );
+                    })()}
+                  </div>
                 </div>
                 {uncertain && (
                   <p className="mt-3 rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">
@@ -230,6 +258,11 @@ export function Reader() {
                 {parsed.fixes.length > 0 && <p className="mt-2 text-xs text-muted">Corrected likely misreadings: {parsed.fixes.join("; ")}.</p>}
               </div>
             )}
+          </>
+        )}
+        {myDay.length > 0 && <MyDay list={myDay} onChange={saveDay} />}
+        {parsed && (
+          <>
             <p className="rounded-xl bg-brand-soft px-4 py-3 text-sm text-brand-dark">
               ClearLabel only rearranges what your label says. It is an educational prototype, not a medical device. Always follow your pharmacist&apos;s and doctor&apos;s instructions.
             </p>
@@ -237,5 +270,61 @@ export function Reader() {
         )}
       </section>
     </div>
+  );
+}
+
+function MyDay({ list, onChange }: { list: DayEntry[]; onChange: (l: DayEntry[]) => void }) {
+  const v = dayView(list);
+  return (
+    <section className="card p-5" aria-labelledby="myday-h">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="myday-h" className="text-2xl font-semibold">My day</h2>
+          <p className="text-sm text-muted">
+            {list.length} medicine{list.length > 1 ? "s" : ""} from {list.length > 1 ? "their" : "its"} labels, on one page. Saved only in this browser.
+          </p>
+        </div>
+        <button className="btn btn-primary" onClick={() => speak(v.speech + " Check with your pharmacist if anything is unclear.")}>🔊 Read my day</button>
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {SLOTS.map((s) => (
+          <div key={s} className={`rounded-xl border-2 p-3 ${v.bySlot[s].length ? "border-brand bg-brand-soft" : "border-line opacity-50"}`}>
+            <div className="flex items-center gap-2">
+              <SlotIcon slot={s} className="h-8 w-8 text-ink" />
+              <p className="font-semibold">{SLOT_NAMES[s]}</p>
+            </div>
+            {v.bySlot[s].length ? (
+              <ul className="mt-2 space-y-1.5">
+                {v.bySlot[s].map((x) => (
+                  <li key={x.name} className="leading-snug">
+                    <strong>{x.amount}</strong> {x.name}
+                    {x.food && <span className="block text-sm text-muted">{x.food}</span>}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 text-sm text-muted">Nothing</p>
+            )}
+          </div>
+        ))}
+      </div>
+      {v.asNeeded.length > 0 && (
+        <p className="mt-3 rounded-lg bg-paper px-3 py-2">
+          <strong>Only when needed:</strong> {v.asNeeded.map((e) => e.sentence.replace(/^Take /, "").replace(/\.$/, "") + ` (${e.name})`).join("; ")}
+        </p>
+      )}
+      {v.busiest && v.busiest.count >= 3 && (
+        <p className="mt-3 text-sm text-warn">{v.busiest.count} medicines at the same time of day. Ask your pharmacist whether they can be taken together.</p>
+      )}
+      <ul className="mt-4 flex flex-wrap gap-2 text-sm" aria-label="Medicines in my day">
+        {list.map((e) => (
+          <li key={e.id}>
+            <button className="btn btn-ghost !py-1" onClick={() => onChange(list.filter((x) => x.id !== e.id))} aria-label={`Remove ${e.name} from my day`}>
+              {e.name} ✕
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

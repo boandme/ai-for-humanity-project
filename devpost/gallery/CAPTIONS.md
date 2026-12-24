@@ -7,3 +7,4 @@
 5. **05-refuses-to-guess.png**: When the text says only "use as directed", ClearLabel won't invent a schedule. It explains what's missing and shows the label's words. (Text edited in the correction box.)
 6. **06-how-it-works.png**: How it works: on-device OCR, the parser, drug-name matching, safety rules, testing and limits.
 7. **07-mobile.png**: On a phone: a once-daily medicine with the read-aloud button.
+8. **08-my-day.png**: My day: three labels merged into one page by time of day, with the as-needed medicine kept apart and a button that reads the whole day aloud.
