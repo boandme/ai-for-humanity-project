@@ -276,3 +276,15 @@ describe("OCR inside dosing words and 2X DAILY", () => {
     expect(parseLabel("TAKE 1 TABLET BY M0UTH DA1LY").frequency?.value.perDay).toBe(1);
   });
 });
+
+describe("doses written in mg, and other forms", () => {
+  it("500 MG is 500 mg, never 500 doses", () => {
+    expect(dailyPlan(parseLabel("TAKE 500 MG BY MOUTH TWICE DAILY")).sentence).toBe("Take 500 mg, 2 times a day. That is 1000 mg a day.");
+    expect(parseLabel("TAKE 500 MG (1 TABLET) BY MOUTH DAILY").form?.value).toBe("mg");
+    expect(parseLabel("TAKE 1 TABLET (500 MG) BY MOUTH DAILY").form?.value).toBe("tablet");
+  });
+  it("suppositories and packets", () => {
+    expect(dailyPlan(parseLabel("INSERT 1 SUPPOSITORY RECTALLY AT BEDTIME")).sentence).toBe("Insert 1 suppository, once a day at bedtime.");
+    expect(dailyPlan(parseLabel("TAKE 2 PACKETS BY MOUTH DAILY")).sentence).toBe("Take 2 packets, once a day.");
+  });
+});

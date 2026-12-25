@@ -1,4 +1,4 @@
-import { dailyPlan, type ParsedLabel, type Slot } from "./sig";
+import { dailyPlan, MEASURED, type ParsedLabel, type Slot } from "./sig";
 
 export const SLOTS: Slot[] = ["morning", "midday", "evening", "bedtime"];
 
@@ -17,10 +17,10 @@ export interface DayEntry {
   food?: string;
 }
 
-const plural = (u: string, n: number) => (n === 1 || u === "mL" ? u : `${u}s`);
+const plural = (u: string, n: number) => (n === 1 || MEASURED.has(u) ? u : u === "suppository" ? "suppositories" : `${u}s`);
 export const amountText = (e: Pick<DayEntry, "amount" | "form">) => {
   const { min, max } = e.amount;
-  const n = (x: number) => (x === 0.5 ? "½" : String(x));
+  const n = (x: number) => (x === 0.5 && !MEASURED.has(e.form) ? "½" : String(x));
   return min === max ? `${n(min)} ${plural(e.form, min)}` : `${n(min)}–${n(max)} ${plural(e.form, max)}`;
 };
 

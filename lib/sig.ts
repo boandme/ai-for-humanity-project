@@ -46,6 +46,12 @@ const FORMS: [RegExp, string][] = [
   [/TEASPOONS?(FUL)?|TSP\b/, "teaspoon"],
   [/TABLESPOONS?(FUL)?|TBSP\b/, "tablespoon"],
   [/\bML\b|MILLILITERS?/, "mL"],
+  [/\bMG\b|MILLIGRAMS?/, "mg"],
+  [/\bMCG\b|MICROGRAMS?/, "mcg"],
+  [/\bGRAMS?\b/, "g"],
+  [/SUPPOSITOR(Y|IES)/, "suppository"],
+  [/PACKETS?|SACHETS?/, "packet"],
+  [/LOZENGES?/, "lozenge"],
   [/PATCH(ES)?/, "patch"],
   [/SPRAYS?/, "spray"],
   [/UNITS?\b/, "unit"],
@@ -129,11 +135,13 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   const afterVerb = verb ? s.slice(verb.index + verb[0].length) : s;
   const amt = parseAmount(afterVerb.slice(0, 40));
   if (amt) out.amount = { value: { min: amt.min, max: amt.max }, source: amt.source, certainty: 1 };
+  // the form is the one written first after the verb: "500 MG (1 TABLET)" is 500 mg, "1 TABLET (500 MG)" is 1 tablet
+  let firstAt = Infinity;
   for (const [re, name] of FORMS) {
     const m = re.exec(afterVerb);
-    if (m) {
+    if (m && m.index < firstAt) {
+      firstAt = m.index;
       out.form = { value: name, source: m[0], certainty: 1 };
-      break;
     }
   }
   for (const [re, name] of ROUTES) {
@@ -286,8 +294,10 @@ export interface Plan {
   sentence?: string;
 }
 
-const UNIT_PL = (u: string, n: number) => (n <= 1 || u === "mL" ? u : `${u}s`);
-const fmtN = (n: number, unit?: string) => (n === 0.5 && unit !== "mL" && unit !== "unit" ? "half a" : String(n));
+/** units measured out rather than counted: no plural, no "half a" */
+export const MEASURED = new Set(["mL", "mg", "mcg", "g"]);
+const UNIT_PL = (u: string, n: number) => (n <= 1 || MEASURED.has(u) ? u : u === "suppository" ? "suppositories" : `${u}s`);
+const fmtN = (n: number, unit?: string) => (n === 0.5 && !MEASURED.has(unit ?? "") && unit !== "unit" ? "half a" : String(n));
 
 /** Turn a parsed label into a daily plan, or explain why it won't (never guesses). */
 export function dailyPlan(p: ParsedLabel): Plan {
@@ -307,7 +317,7 @@ export function dailyPlan(p: ParsedLabel): Plan {
   const a = p.amount!.value;
   const f = p.frequency!.value;
   const unit = p.form?.value ?? "dose";
-  const fmtLo = (n: number) => (n === 0.5 && unit !== "mL" ? "½" : fmtN(n, unit));
+  const fmtLo = (n: number) => (n === 0.5 && !MEASURED.has(unit) ? "½" : fmtN(n, unit));
   // "each eye", "both nostrils": the amount goes in each of two places, so say so and give both totals
   const pair = /(EACH|BOTH) (EYE|EAR|NOSTRIL)S?/.exec(p.route?.source ?? p.instruction ?? "");
   const place = pair ? `in each ${pair[2].toLowerCase()}` : null;

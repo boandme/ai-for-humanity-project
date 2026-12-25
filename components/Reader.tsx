@@ -2,9 +2,9 @@
 import { apiFetch, BASE_PATH } from "@/lib/api-client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DoseIcon, SlotIcon, SpeakerIcon, WarnIcon } from "./Icons";
-import { dailyPlan, parseLabel, type ParsedLabel, type Slot } from "@/lib/sig";
+import { dailyPlan, MEASURED, parseLabel, type ParsedLabel, type Slot } from "@/lib/sig";
 import { fieldConfidence, recognize, type OcrResult } from "@/lib/ocr";
-import { addEntry, dayView, entryFrom, SLOTS, type DayEntry } from "@/lib/myday";
+import { addEntry, amountText, dayView, entryFrom, SLOTS, type DayEntry } from "@/lib/myday";
 
 const DAY_KEY = "clearlabel-myday-v1";
 const VOICE_KEY = "clearlabel-voice-v1";
@@ -220,14 +220,16 @@ export function Reader() {
                       const n = parsed.amount!.value.max;
                       const whole = Math.floor(n);
                       const frac = n - whole;
+                      // measured amounts (5 mL, 500 mg) are written out: five cup pictures would read as five cups
+                      const icons = n <= 6 && !MEASURED.has(parsed.form?.value ?? "");
                       return (
                         <div key={s} className={`bin p-3 text-center ${on ? "bin-on" : "bin-off [&_svg]:opacity-40"}`}>
                           <SlotIcon slot={s} className="mx-auto h-12 w-12 text-ink" />
                           <p className="mt-1 text-lg font-bold">{SLOT_NAMES[s]}</p>
                           <div className="mt-2 flex min-h-9 flex-wrap justify-center gap-1 text-ink">
-                            {on && n <= 6 && Array.from({ length: whole }, (_, i) => <DoseIcon key={i} form={parsed.form?.value ?? "tablet"} />)}
-                            {on && frac > 0 && <DoseIcon form={parsed.form?.value ?? "tablet"} fraction={frac} />}
-                            {on && n > 6 && <span className="text-lg font-semibold">{n} {parsed.form?.value}</span>}
+                            {on && icons && Array.from({ length: whole }, (_, i) => <DoseIcon key={i} form={parsed.form?.value ?? "tablet"} />)}
+                            {on && icons && frac > 0 && <DoseIcon form={parsed.form?.value ?? "tablet"} fraction={frac} />}
+                            {on && !icons && <span className="text-lg font-semibold">{amountText({ amount: { min: n, max: n }, form: parsed.form?.value ?? "dose" })}</span>}
                           </div>
                           <p className="sr-only">{on ? `${parsed.amount!.value.min === n ? n : `${parsed.amount!.value.min} to ${n}`} ${parsed.form?.value ?? "dose"}` : "none"}</p>
                         </div>
