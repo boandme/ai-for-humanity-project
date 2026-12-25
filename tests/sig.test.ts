@@ -151,3 +151,20 @@ describe("counting the day right", () => {
     expect(S("TAKE 1 TABLET BY MOUTH EVERY 48 HOURS")).not.toMatch(/0 tablet/);
   });
 });
+
+describe("more wordings", () => {
+  const S = (s: string) => dailyPlan(parseLabel(s));
+  it("every morning and evening is twice a day, not once in the morning", () => {
+    const p = S("TAKE 1 TABLET BY MOUTH EVERY MORNING AND EVENING");
+    expect(p.perDay).toEqual({ min: 2, max: 2 });
+    expect(p.slots).toEqual(["morning", "evening"]);
+    expect(S("TAKE 1 TABLET IN THE MORNING AND AT BEDTIME").slots).toEqual(["morning", "bedtime"]);
+  });
+  it("an exception day is refused", () => {
+    expect(S("TAKE 1 TABLET BY MOUTH TWICE DAILY EXCEPT SUNDAY").ok).toBe(false);
+  });
+  it("x 7 days is a duration, and half-to-one reads well", () => {
+    expect(parseLabel("TAKE 1 TABLET BY MOUTH DAILY X 7 DAYS").duration?.value).toBe("for 7 days");
+    expect(S("TAKE 1/2 TO 1 TABLET AT BEDTIME").sentence).toBe("Take ½ to 1 tablet, once a day at bedtime.");
+  });
+});
