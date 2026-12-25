@@ -8,7 +8,7 @@ export default function Home() {
   return (
     <>
       <section className="border-b-2 border-ink bg-white">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-8 lg:grid-cols-12 lg:gap-12 lg:py-14">
+        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-8 lg:grid-cols-12 lg:gap-12 lg:py-16">
           <div className="lg:col-span-5">
             <h1 className="text-4xl font-bold leading-tight sm:text-5xl">Read your pill bottle in large print, and hear it out loud.</h1>
             <p className="mt-4 text-xl text-muted">

@@ -4,7 +4,7 @@ export const metadata: Metadata = { title: "How it works · ClearLabel" };
 
 export default function How() {
   return (
-    <article className="mx-auto max-w-3xl px-4 py-10 leading-relaxed">
+    <article className="mx-auto max-w-3xl px-4 py-12 leading-relaxed">
       <h1 className="text-3xl font-bold sm:text-4xl">From photo to a day you can see</h1>
       <h2 className="mt-8 border-t-2 border-ink pt-3 text-2xl font-bold">1. On-device reading (AI)</h2>
       <p className="mt-2">
