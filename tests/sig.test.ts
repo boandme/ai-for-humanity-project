@@ -168,3 +168,15 @@ describe("more wordings", () => {
     expect(S("TAKE 1/2 TO 1 TABLET AT BEDTIME").sentence).toBe("Take ½ to 1 tablet, once a day at bedtime.");
   });
 });
+
+describe("waking hours and liquids", () => {
+  const S = (s: string) => dailyPlan(parseLabel(s));
+  it("every 4 hours while awake is refused, not counted as 6 a day", () => {
+    const p = S("TAKE 1 TABLET BY MOUTH EVERY 4 HOURS WHILE AWAKE");
+    expect(p.ok).toBe(false);
+    expect(p.reasons.join(" ")).toMatch(/waking hours/);
+  });
+  it("half a millilitre is 0.5 mL", () => {
+    expect(S("INJECT 0.5 ML SUBCUTANEOUSLY ONCE WEEKLY").sentence).toBe("Inject 0.5 mL once a week.");
+  });
+});

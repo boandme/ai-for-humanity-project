@@ -249,7 +249,7 @@ export interface Plan {
 }
 
 const UNIT_PL = (u: string, n: number) => (n <= 1 || u === "mL" ? u : `${u}s`);
-const fmtN = (n: number) => (n === 0.5 ? "half a" : Number.isInteger(n) ? String(n) : String(n));
+const fmtN = (n: number, unit?: string) => (n === 0.5 && unit !== "mL" && unit !== "unit" ? "half a" : String(n));
 
 /** Turn a parsed label into a daily plan, or explain why it won't (never guesses). */
 export function dailyPlan(p: ParsedLabel): Plan {
@@ -261,14 +261,16 @@ export function dailyPlan(p: ParsedLabel): Plan {
     reasons.push(
       `The label has more than one step or amount ("${p.multiStep.source.toLowerCase()}"). ClearLabel won't fold that into one daily plan, so go over it with your pharmacist.`,
     );
+  if (p.frequency?.value.everyHours && !p.asNeeded && /WHILE AWAKE/.test(p.instruction ?? ""))
+    reasons.push(`"${p.frequency.value.label} while awake" depends on your waking hours, so ClearLabel won't give a daily total. Ask your pharmacist how many times a day that is for you.`);
   if (p.frequency?.value.everyHoursMax && !p.asNeeded)
     reasons.push(`The label gives a range of hours between doses (${p.frequency.value.label}) without "as needed". Ask your pharmacist which to use.`);
   if (reasons.length) return { ok: false, reasons };
   const a = p.amount!.value;
   const f = p.frequency!.value;
   const unit = p.form?.value ?? "dose";
-  const fmtLo = (n: number) => (n === 0.5 ? "½" : fmtN(n));
-  const doseText = a.min === a.max ? `${fmtN(a.min)} ${UNIT_PL(unit, a.min)}` : `${fmtLo(a.min)} to ${fmtN(a.max)} ${UNIT_PL(unit, a.max)}`;
+  const fmtLo = (n: number) => (n === 0.5 && unit !== "mL" ? "½" : fmtN(n, unit));
+  const doseText = a.min === a.max ? `${fmtN(a.min, unit)} ${UNIT_PL(unit, a.min)}` : `${fmtLo(a.min)} to ${fmtN(a.max, unit)} ${UNIT_PL(unit, a.max)}`;
   if (p.asNeeded) {
     const max = p.maxPerDay ? ` No more than ${p.maxPerDay.value} in 24 hours.` : "";
     return {
@@ -287,9 +289,9 @@ export function dailyPlan(p: ParsedLabel): Plan {
   const perDay = { min: a.min * f.perDay, max: a.max * f.perDay };
   if (place) {
     const verb = cap(p.verb?.value ?? "use");
-    const tot = (n: number) => `${fmtN(n)} ${UNIT_PL(unit, n)}`;
-    const each = perDay.min === perDay.max ? tot(perDay.min) : `${fmtN(perDay.min)} to ${tot(perDay.max)}`;
-    const all = perDay.min === perDay.max ? tot(perDay.min * 2) : `${fmtN(perDay.min * 2)} to ${tot(perDay.max * 2)}`;
+    const tot = (n: number) => `${fmtN(n, unit)} ${UNIT_PL(unit, n)}`;
+    const each = perDay.min === perDay.max ? tot(perDay.min) : `${fmtN(perDay.min, unit)} to ${tot(perDay.max)}`;
+    const all = perDay.min === perDay.max ? tot(perDay.min * 2) : `${fmtN(perDay.min * 2, unit)} to ${tot(perDay.max * 2)}`;
     return {
       ok: true,
       reasons,
@@ -298,7 +300,7 @@ export function dailyPlan(p: ParsedLabel): Plan {
       sentence: `${verb} ${doseText} ${place}, ${f.label}. That is ${each} a day ${place}, ${all} in all.`,
     };
   }
-  const totalText = perDay.min === perDay.max ? `${fmtN(perDay.min)} ${UNIT_PL(unit, perDay.min)}` : `${fmtN(perDay.min)} to ${fmtN(perDay.max)} ${UNIT_PL(unit, perDay.max)}`;
+  const totalText = perDay.min === perDay.max ? `${fmtN(perDay.min, unit)} ${UNIT_PL(unit, perDay.min)}` : `${fmtN(perDay.min, unit)} to ${fmtN(perDay.max, unit)} ${UNIT_PL(unit, perDay.max)}`;
   return {
     ok: true,
     reasons,
