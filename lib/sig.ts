@@ -219,7 +219,12 @@ export function parseLabel(raw: string): ParsedLabel {
   let instruction: string | null = null;
   const verbRe = /^(TAKE|INHALE|INSTILL|APPLY|USE|CHEW|DISSOLVE|PLACE|INSERT|INJECT|SPRAY|SWISH|DRINK|GIVE)\b/;
   const fieldRe = /^(QTY|QUANTITY|REFILLS?|RX|DR\.?|PRESCRIBER|DATE|FILLED|DISCARD|EXP|NDC|MFG|PHARMACIST|USE BEFORE|ORIGINAL)/;
-  const i0 = lines.findIndex((l) => verbRe.test(l));
+  // stickers also start with verbs ("TAKE WITH FOOD", "USE CAUTION WHEN DRIVING", "USE BEFORE 12/01/2027"):
+  // prefer the first verb line that gives an amount right after the verb
+  const amountNext = /^[A-Z]+\s+(?:\d|ONE\b|TWO\b|THREE\b|FOUR\b|FIVE\b|HALF\b|ONE-HALF\b|A\s+(?:THIN|SMALL|PEA))/;
+  const sticker = /^(?:TAKE WITH|USE CAUTION|USE BEFORE|TAKE ON AN EMPTY)/;
+  let i0 = lines.findIndex((l) => verbRe.test(l) && amountNext.test(l));
+  if (i0 < 0) i0 = lines.findIndex((l) => verbRe.test(l) && !sticker.test(l));
   if (i0 >= 0) {
     const parts = [lines[i0]];
     for (let i = i0 + 1; i < lines.length && parts.length < 4; i++) {
@@ -321,8 +326,11 @@ export function dailyPlan(p: ParsedLabel): Plan {
     reasons,
     perDay,
     slots: p.slots?.value,
-    sentence: f.perDay === 1 ? `${cap(p.verb?.value ?? "take")} ${doseText}, ${f.label}.` : `${cap(p.verb?.value ?? "take")} ${doseText}, ${f.label}. That is ${totalText} a day.`,
+    sentence: (f.perDay === 1 ? `${cap(p.verb?.value ?? "take")} ${doseText}, ${f.label}.` : `${cap(p.verb?.value ?? "take")} ${doseText}, ${f.label}. That is ${totalText} a day.`) + asDirected(p),
   };
 }
+
+/** "OR AS DIRECTED" means the prescriber may change the dose (common for warfarin): say so instead of dropping it. */
+const asDirected = (p: ParsedLabel) => (/\bAS DIRECTED\b/.test(p.instruction ?? "") ? ' The label also says "as directed": follow any change your doctor or pharmacist gives you.' : "");
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

@@ -240,3 +240,16 @@ describe("more label phrasings", () => {
     expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH BEFORE BREAKFAST AND DINNER")).ok).toBe(false);
   });
 });
+
+describe("sticker lines that start with a verb", () => {
+  it("skips TAKE WITH FOOD, USE CAUTION and USE BEFORE for the real instruction", () => {
+    const a = parseLabel("CVS PHARMACY\nTAKE WITH FOOD\nMETFORMIN 500 MG TABLET\nTAKE 2 TABLETS BY MOUTH TWICE DAILY\nQTY 120");
+    expect(a.instruction).toBe("TAKE 2 TABLETS BY MOUTH TWICE DAILY");
+    expect(a.food?.value).toBe("with food");
+    expect(parseLabel("USE BEFORE 12/01/2027\nLISINOPRIL 10 MG\nTAKE 1 TABLET BY MOUTH DAILY").instruction).toBe("TAKE 1 TABLET BY MOUTH DAILY");
+    expect(parseLabel("USE CAUTION WHEN DRIVING\nZOLPIDEM 5 MG\nTAKE 1 TABLET BY MOUTH AT BEDTIME AS NEEDED FOR SLEEP").asNeeded?.value.reason).toBe("sleep");
+  });
+  it("keeps 'or as directed' visible", () => {
+    expect(dailyPlan(parseLabel("WARFARIN 5 MG\nTAKE 1 TABLET BY MOUTH DAILY\nOR AS DIRECTED BY YOUR DOCTOR")).sentence).toMatch(/also says "as directed"/);
+  });
+});
