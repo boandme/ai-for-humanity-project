@@ -7,6 +7,18 @@ import { fieldConfidence, recognize, type OcrResult } from "@/lib/ocr";
 import { addEntry, dayView, entryFrom, SLOTS, type DayEntry } from "@/lib/myday";
 
 const DAY_KEY = "clearlabel-myday-v1";
+const VOICE_KEY = "clearlabel-voice-v1";
+
+/** A slower reading voice, remembered on this device. */
+function SlowVoice() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { try { setSlow(localStorage.getItem(VOICE_KEY) === "slow"); } catch {} }, []);
+  return (
+    <button type="button" className="btn btn-ghost" aria-pressed={slow} onClick={() => { const v = !slow; setSlow(v); try { localStorage.setItem(VOICE_KEY, v ? "slow" : "normal"); } catch {} }}>
+      Slower voice
+    </button>
+  );
+}
 
 const SAMPLES = [
   { key: "metformin", label: "Two tablets twice daily" },
@@ -24,7 +36,9 @@ function speak(text: string) {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
   window.speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.rate = 0.9;
+  let slow = false;
+  try { slow = localStorage.getItem(VOICE_KEY) === "slow"; } catch {}
+  u.rate = slow ? 0.7 : 0.9;
   window.speechSynthesis.speak(u);
   return true;
 }
@@ -174,6 +188,7 @@ export function Reader() {
                   <p className="text-3xl font-bold leading-snug">{plan.sentence}</p>
                   <div className="flex flex-wrap gap-2">
                     <button className="btn btn-primary" onClick={() => speak(speech)}><SpeakerIcon />Read aloud</button>
+                    <SlowVoice />
                     {parsed && (() => {
                       const e = entryFrom(parsed, drugName ?? "Unnamed medicine");
                       if (!e) return null;

@@ -30,7 +30,7 @@ export default function How() {
         <li>The total per day is stated (&ldquo;2 tablets, 2 times a day. That is 4 tablets a day.&rdquo;), because saying an instruction and counting it out are different skills.</li>
         <li>As-needed medicines get no fixed schedule, only the label&apos;s maximum.</li>
         <li>If the amount or frequency is missing, ClearLabel shows the label text and says it can&apos;t make a schedule. If a field&apos;s OCR confidence is below 75%, it asks you to check.</li>
-        <li>Large text and high contrast from the top of every page, remembered on the device, and read-aloud through the browser&apos;s speech synthesis.</li>
+        <li>Large text and high contrast from the top of every page, remembered on the device, and read-aloud through the browser&apos;s speech synthesis, with a slower voice if you want it.</li>
         <li>My day merges the cards you add into one page by time of day. Only labels with a clear schedule can be added; as-needed medicines stay in their own list with their limits. It is kept only in this browser and prints on one page.</li>
       </ul>
       <h2 className="mt-8 border-t-2 border-ink pt-3 text-2xl font-bold">5. Testing</h2>
