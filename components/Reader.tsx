@@ -336,6 +336,8 @@ function MyDay({ list, onChange }: { list: DayEntry[]; onChange: (l: DayEntry[])
         <p className="mt-3 font-bold text-warn">{v.busiest.count} medicines at the same time of day. Ask your pharmacist whether they can be taken together.</p>
       )}
       <p className="mt-3 hidden text-sm print:block">From the medicine labels. Check with your pharmacist if anything is unclear.</p>
+      <p className="mt-4 hidden print:block">For: ______________________________ &nbsp; Printed: {new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}</p>
+      <p className="mt-2 hidden print:block">Pharmacy phone: ______________________</p>
       <ul className="no-print mt-4 flex flex-wrap gap-2" aria-label="Medicines in my day">
         {list.map((e) => (
           <li key={e.id}>
