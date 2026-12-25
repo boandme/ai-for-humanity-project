@@ -92,10 +92,13 @@ function parseAmount(s: string): { min: number; max: number; source: string } | 
     return WORD_NUM[x] ?? Number(x);
   };
   s = s.replace(/\bONE[- ]HALF\b/g, "1/2");
-  const range = new RegExp(`\\b${num}\\s*(?:\\(\\s*\\d+\\s*\\)\\s*)?(?:TO|-|OR)\\s*${num}\\b`).exec(s);
-  if (range && toN(range[1]) <= toN(range[2])) return { min: toN(range[1]), max: toN(range[2]), source: range[0] };
+  // the amount is the first number after the verb; a range counts only if it starts there
+  // (in "1 tablet every 4 to 6 hours" the range is the hours, not the dose)
   const single = new RegExp(`\\b${num}\\b(?:\\s*\\(\\s*\\d+\\s*\\))?`).exec(s);
-  if (single) return { min: toN(single[1]), max: toN(single[1]), source: single[0] };
+  if (!single) return null;
+  const range = new RegExp(`^${num}\\s*(?:\\(\\s*\\d+\\s*\\)\\s*)?(?:TO|-|OR)\\s*${num}\\b`).exec(s.slice(single.index));
+  if (range && toN(range[1]) <= toN(range[2])) return { min: toN(range[1]), max: toN(range[2]), source: range[0] };
+  return { min: toN(single[1]), max: toN(single[1]), source: single[0] };
   return null;
 }
 
@@ -135,7 +138,7 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
       const day = /(?:ON |EVERY )(MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY|SUNDAY)S?\b/.exec(s);
       return { perDay: null, perWeek: 1, label: day ? `once a week, on ${day[1].charAt(0)}${day[1].slice(1).toLowerCase()}` : "once a week" };
     }, ["morning"]],
-    [/EVERY (\d+) (?:(?:TO|-|OR) ?(\d+) )?HOURS?|\bQ(\d+)(?:-(\d+))?H\b/, (m) => {
+    [/EVERY (\d+) ?(?:(?:TO|-|OR) ?(\d+) ?)?HOURS?|\bQ(\d+)(?:-(\d+))?H\b/, (m) => {
       const h = Number(m[1] ?? m[3]);
       const hMax = m[2] ?? m[4] ? Number(m[2] ?? m[4]) : undefined;
       // more than a day apart: no daily total (24/72 would round to 0 tablets a day)
@@ -149,8 +152,8 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
     [/TWICE (A |PER |EACH )?DAY|TWICE DAILY|TWO TIMES (A |PER |EACH )?DAY|TWO TIMES DAILY|\bBID\b|2 TIMES (A |PER )?DAY|2 TIMES DAILY/, () => ({ perDay: 2, label: "2 times a day" }), null],
     [/(?:EVERY |IN THE |EACH )?MORNING AND (?:EVERY |IN THE |EACH )?(?:EVENING|NIGHT)/, () => ({ perDay: 2, label: "2 times a day, morning and evening" }), ["morning", "evening"]],
     [/(?:EVERY |IN THE |EACH )?MORNING AND (?:AT )?BEDTIME/, () => ({ perDay: 2, label: "2 times a day, morning and bedtime" }), ["morning", "bedtime"]],
-    [/AT BEDTIME|\bQHS\b|AT NIGHT|EVERY NIGHT|NIGHTLY/, () => ({ perDay: 1, label: "once a day at bedtime" }), ["bedtime"]],
-    [/EVERY MORNING|IN THE MORNING|EACH MORNING/, () => ({ perDay: 1, label: "once a day in the morning" }), ["morning"]],
+    [/AT BEDTIME|BEFORE BEDTIME|\bQHS\b|AT NIGHT|EVERY NIGHT|NIGHTLY/, () => ({ perDay: 1, label: "once a day at bedtime" }), ["bedtime"]],
+    [/EVERY MORNING|IN THE MORNING|EACH MORNING|BEFORE BREAKFAST(?! AND| OR)/, () => ({ perDay: 1, label: "once a day in the morning" }), ["morning"]],
     [/EVERY EVENING|IN THE EVENING/, () => ({ perDay: 1, label: "once a day in the evening" }), ["evening"]],
     [/ONCE (A |PER |EACH )?DAY|ONCE DAILY|\bDAILY\b|EVERY DAY|\bQD\b|ONE TIME (A |PER |EACH )?DAY|1 TIME (A |PER )?DAY/, () => ({ perDay: 1, label: "once a day" }), null],
   ];
@@ -163,8 +166,11 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
       if (!sl && v.perDay) sl = SLOTS_BY_COUNT[v.perDay] ?? null;
       // a stated time of day refines a once-daily slot
       if (v.perDay === 1 && !slots) {
+        const clock = /\bAT (\d{1,2})(?::\d\d)? ?(AM|PM|A\.M\.|P\.M\.)/.exec(s);
+        const h = clock ? (Number(clock[1]) % 12) + (clock[2].startsWith("P") ? 12 : 0) : null;
         if (/BEDTIME|AT NIGHT/.test(s)) sl = ["bedtime"];
         else if (/EVENING/.test(s)) sl = ["evening"];
+        else if (h !== null) sl = [h >= 21 || h < 4 ? "bedtime" : h >= 17 ? "evening" : h >= 11 ? "midday" : "morning"];
       }
       if (sl) out.slots = { value: sl, source: m[0], certainty: v.everyHours && v.everyHours < 6 ? 0.6 : 1 };
       break;
@@ -174,7 +180,16 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   const multi = /\bTHEN\b|\bEXCEPT\b|\bON DAYS? \d|\bDAY \d+\b|\bTAPER|(?<!NOT )\bDECREASE|(?<!NOT )\bINCREASE|\b(?:AND|PLUS)\s+(?:\d+(?:\/\d+)?|ONE|TWO|THREE|FOUR|HALF)\s+(?:TABLETS?|TABS?|CAPSULES?|CAPS?|PUFFS?|DROPS?|ML|UNITS?|SPRAYS?)\b/.exec(s);
   if (multi) out.multiStep = { value: multi[0].toLowerCase(), source: multi[0], certainty: 1 };
   const prn = /\b(AS NEEDED|IF NEEDED|WHEN NEEDED|\bPRN\b)(?:\s+(?:FOR|TO)\s+([A-Z ]+?))?(?=[.,;]|\s+(?:DO NOT|NOT TO|MAX|UP TO|$)|$)/.exec(s);
-  if (prn) out.asNeeded = { value: { reason: prn[2]?.trim().toLowerCase() }, source: prn[0], certainty: 1 };
+  // the reason stops where the next instruction or warning starts ("for pain may cause drowsiness")
+  const reason = prn?.[2]?.split(/\s+(?:MAY|DO|AVOID|TAKE|WITH|SHAKE|KEEP|REFRIGERATE|NOT|CAUTION)\b/)[0].trim().toLowerCase();
+  if (prn) out.asNeeded = { value: { reason }, source: prn[0], certainty: 1 };
+  else {
+    // "PRN NAUSEA", or "as needed" followed by more label text: still as needed, never a fixed schedule
+    const prnShort = /\bPRN\b(?:\s+(?:FOR\s+)?([A-Z]+))?/.exec(s);
+    const loose = /\b(AS NEEDED|IF NEEDED|WHEN NEEDED)\b/.exec(s);
+    if (prnShort) out.asNeeded = { value: { reason: prnShort[1] && !/^(DO|NOT|MAX|UP)\b/.test(prnShort[1]) ? prnShort[1].toLowerCase() : undefined }, source: prnShort[0], certainty: 1 };
+    else if (loose) out.asNeeded = { value: {}, source: loose[0], certainty: 1 };
+  }
   const max = /(?:DO NOT EXCEED|NOT TO EXCEED|NO MORE THAN|MAXIMUM OF|MAX(?:IMUM)?:?|UP TO)\s+(\d+)\s*[A-Z]*\s*(?:IN|PER|EVERY|A)\s*(?:24 HOURS|DAY)/.exec(s);
   if (max) out.maxPerDay = { value: Number(max[1]), source: max[0], certainty: 1 };
   const dur = /FOR (\d+|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN|FOURTEEN) (DAYS?|WEEKS?)|\bX ?(\d+) (DAYS?|WEEKS?)|UNTIL (ALL )?(GONE|FINISHED)/.exec(s);

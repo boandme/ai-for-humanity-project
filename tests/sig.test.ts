@@ -194,3 +194,49 @@ describe("warnings that are not steps", () => {
     expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH DAILY, INCREASE TO 2 TABLETS AFTER 1 WEEK")).ok).toBe(false);
   });
 });
+
+describe("amount is the first number after the verb", () => {
+  it("does not read the hours range as the dose", () => {
+    const p = parseLabel("TAKE 1 TABLET BY MOUTH EVERY 4 TO 6 HOURS AS NEEDED FOR PAIN");
+    expect(p.amount?.value).toEqual({ min: 1, max: 1 });
+    expect(dailyPlan(p).sentence).toBe("Take 1 tablet every 4 to 6 hours only when needed for pain.");
+  });
+  it("still reads a dose range", () => {
+    expect(parseLabel("TAKE 1 TO 2 TABLETS BY MOUTH EVERY 4 TO 6 HOURS AS NEEDED").amount?.value).toEqual({ min: 1, max: 2 });
+  });
+});
+
+describe("PRN without 'for', and 'as needed' followed by more text", () => {
+  it("TID PRN NAUSEA is as needed, not a fixed schedule", () => {
+    const d = dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH TID PRN NAUSEA"));
+    expect(d.slots).toEqual([]);
+    expect(d.sentence).toBe("Take 1 tablet 3 times a day only when needed for nausea.");
+  });
+  it("as needed with a warning after it", () => {
+    const p = parseLabel("TAKE 1 TABLET BY MOUTH EVERY 6 HOURS AS NEEDED FOR PAIN MAY CAUSE DROWSINESS");
+    expect(p.asNeeded).toBeDefined();
+    expect(dailyPlan(p).slots).toEqual([]);
+  });
+});
+
+describe("a clock time places a once-daily dose", () => {
+  it("8 PM is evening, 10 PM bedtime, 8 AM morning", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 CAPSULE BY MOUTH DAILY AT 8 PM")).slots).toEqual(["evening"]);
+    expect(dailyPlan(parseLabel("TAKE 1 CAPSULE BY MOUTH DAILY AT 10PM")).slots).toEqual(["bedtime"]);
+    expect(dailyPlan(parseLabel("TAKE 1 CAPSULE BY MOUTH DAILY AT 8 AM")).slots).toEqual(["morning"]);
+  });
+});
+
+describe("more label phrasings", () => {
+  it("every 4-6 hours with no spaces", () => {
+    expect(parseLabel("TAKE 2 TABLETS BY MOUTH EVERY 4-6 HOURS PRN").frequency?.value).toMatchObject({ everyHours: 4, everyHoursMax: 6 });
+  });
+  it("the as-needed reason stops at a warning", () => {
+    expect(parseLabel("TAKE 1 TABLET BY MOUTH EVERY 6 HOURS AS NEEDED FOR PAIN MAY CAUSE DROWSINESS").asNeeded?.value.reason).toBe("pain");
+  });
+  it("before bedtime and before breakfast", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH 1 HOUR BEFORE BEDTIME")).slots).toEqual(["bedtime"]);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH 30 MINUTES BEFORE BREAKFAST")).slots).toEqual(["morning"]);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH BEFORE BREAKFAST AND DINNER")).ok).toBe(false);
+  });
+});
