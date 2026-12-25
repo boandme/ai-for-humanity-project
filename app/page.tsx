@@ -34,7 +34,7 @@ export default function Home() {
                 <p className="font-bold">ClearLabel shows</p>
                 <p className="mt-1 text-2xl font-bold">Metformin <span className="text-muted">500 mg</span></p>
                 <p className="mt-2 text-xl font-bold leading-snug">Take 2 tablets, 2 times a day. That is 4 tablets a day.</p>
-                <div className="mt-3 grid grid-cols-4 gap-2">
+                <div className="@container mt-3"><div className="grid grid-cols-2 gap-2 @xs:grid-cols-4">
                   {SLOTS.map((s) => {
                     const on = s === "morning" || s === "evening";
                     return (
@@ -45,7 +45,7 @@ export default function Home() {
                       </div>
                     );
                   })}
-                </div>
+                </div></div>
                 <p className="mt-3"><strong>Food:</strong> with meals</p>
               </div>
             </div>

@@ -192,7 +192,7 @@ export function Reader() {
                   </p>
                 )}
                 {plan.slots && plan.slots.length > 0 && parsed.amount && (
-                  <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Your day">
+                  <div className="@container mt-5"><div className="grid grid-cols-2 gap-3 @md:grid-cols-4" aria-label="Your day">
                     {ALL_SLOTS.map((s) => {
                       const on = plan.slots!.includes(s);
                       const n = parsed.amount!.value.max;
@@ -211,7 +211,7 @@ export function Reader() {
                         </div>
                       );
                     })}
-                  </div>
+                  </div></div>
                 )}
                 {parsed.amount && parsed.amount.value.min !== parsed.amount.value.max && (
                   <p className="mt-2 text-muted">The label gives a range; the picture shows the most per dose. Ask your pharmacist how many to take.</p>
@@ -290,7 +290,7 @@ function MyDay({ list, onChange }: { list: DayEntry[]; onChange: (l: DayEntry[])
           </button>
         </div>
       </div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="@container mt-4"><div className="grid grid-cols-1 gap-3 @md:grid-cols-2 @3xl:grid-cols-4">
         {SLOTS.map((s) => (
           <div key={s} className={`bin p-3 ${v.bySlot[s].length ? "bin-on" : "bin-off [&_svg]:opacity-40"}`}>
             <div className="flex items-center gap-2">
@@ -311,7 +311,7 @@ function MyDay({ list, onChange }: { list: DayEntry[]; onChange: (l: DayEntry[])
             )}
           </div>
         ))}
-      </div>
+      </div></div>
       {v.asNeeded.length > 0 && (
         <p className="mt-3 border-l-4 border-ink bg-paper px-3 py-2">
           <strong>Only when needed:</strong> {v.asNeeded.map((e) => e.sentence.replace(/^Take /, "").replace(/\.$/, "") + ` (${e.name})`).join("; ")}
