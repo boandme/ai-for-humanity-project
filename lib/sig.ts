@@ -171,7 +171,7 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
     }
   }
   // a second amount or a second step ("1 tablet in the morning and 2 at bedtime", "3 on day 1, then 2 daily", a taper)
-  const multi = /\bTHEN\b|\bEXCEPT\b|\bON DAYS? \d|\bDAY \d+\b|\bTAPER|\bDECREASE|\bINCREASE|\b(?:AND|PLUS)\s+(?:\d+(?:\/\d+)?|ONE|TWO|THREE|FOUR|HALF)\s+(?:TABLETS?|TABS?|CAPSULES?|CAPS?|PUFFS?|DROPS?|ML|UNITS?|SPRAYS?)\b/.exec(s);
+  const multi = /\bTHEN\b|\bEXCEPT\b|\bON DAYS? \d|\bDAY \d+\b|\bTAPER|(?<!NOT )\bDECREASE|(?<!NOT )\bINCREASE|\b(?:AND|PLUS)\s+(?:\d+(?:\/\d+)?|ONE|TWO|THREE|FOUR|HALF)\s+(?:TABLETS?|TABS?|CAPSULES?|CAPS?|PUFFS?|DROPS?|ML|UNITS?|SPRAYS?)\b/.exec(s);
   if (multi) out.multiStep = { value: multi[0].toLowerCase(), source: multi[0], certainty: 1 };
   const prn = /\b(AS NEEDED|IF NEEDED|WHEN NEEDED|\bPRN\b)(?:\s+(?:FOR|TO)\s+([A-Z ]+?))?(?=[.,;]|\s+(?:DO NOT|NOT TO|MAX|UP TO|$)|$)/.exec(s);
   if (prn) out.asNeeded = { value: { reason: prn[2]?.trim().toLowerCase() }, source: prn[0], certainty: 1 };

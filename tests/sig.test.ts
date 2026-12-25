@@ -187,3 +187,10 @@ describe("each eye, when needed or weekly", () => {
     expect(dailyPlan(parseLabel("INSTILL 1 DROP INTO BOTH EYES ONCE A WEEK")).sentence).toBe("Instill 1 drop in each eye once a week.");
   });
 });
+
+describe("warnings that are not steps", () => {
+  it("'do not increase the dose' is a warning, not a second step", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH DAILY. DO NOT INCREASE DOSE")).ok).toBe(true);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH DAILY, INCREASE TO 2 TABLETS AFTER 1 WEEK")).ok).toBe(false);
+  });
+});
