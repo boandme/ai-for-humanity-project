@@ -147,6 +147,8 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
     [/FOUR TIMES (A |PER |EACH )?DAY|FOUR TIMES DAILY|\bQID\b|4 TIMES (A |PER )?DAY|4 TIMES DAILY/, () => ({ perDay: 4, label: "4 times a day" }), null],
     [/THREE TIMES (A |PER |EACH )?DAY|THREE TIMES DAILY|\bTID\b|3 TIMES (A |PER )?DAY|3 TIMES DAILY/, () => ({ perDay: 3, label: "3 times a day" }), null],
     [/TWICE (A |PER |EACH )?DAY|TWICE DAILY|TWO TIMES (A |PER |EACH )?DAY|TWO TIMES DAILY|\bBID\b|2 TIMES (A |PER )?DAY|2 TIMES DAILY/, () => ({ perDay: 2, label: "2 times a day" }), null],
+    [/(?:EVERY |IN THE |EACH )?MORNING AND (?:EVERY |IN THE |EACH )?(?:EVENING|NIGHT)/, () => ({ perDay: 2, label: "2 times a day, morning and evening" }), ["morning", "evening"]],
+    [/(?:EVERY |IN THE |EACH )?MORNING AND (?:AT )?BEDTIME/, () => ({ perDay: 2, label: "2 times a day, morning and bedtime" }), ["morning", "bedtime"]],
     [/AT BEDTIME|\bQHS\b|AT NIGHT|EVERY NIGHT|NIGHTLY/, () => ({ perDay: 1, label: "once a day at bedtime" }), ["bedtime"]],
     [/EVERY MORNING|IN THE MORNING|EACH MORNING/, () => ({ perDay: 1, label: "once a day in the morning" }), ["morning"]],
     [/EVERY EVENING|IN THE EVENING/, () => ({ perDay: 1, label: "once a day in the evening" }), ["evening"]],
@@ -169,14 +171,14 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
     }
   }
   // a second amount or a second step ("1 tablet in the morning and 2 at bedtime", "3 on day 1, then 2 daily", a taper)
-  const multi = /\bTHEN\b|\bON DAYS? \d|\bDAY \d+\b|\bTAPER|\bDECREASE|\bINCREASE|\b(?:AND|PLUS)\s+(?:\d+(?:\/\d+)?|ONE|TWO|THREE|FOUR|HALF)\s+(?:TABLETS?|TABS?|CAPSULES?|CAPS?|PUFFS?|DROPS?|ML|UNITS?|SPRAYS?)\b/.exec(s);
+  const multi = /\bTHEN\b|\bEXCEPT\b|\bON DAYS? \d|\bDAY \d+\b|\bTAPER|\bDECREASE|\bINCREASE|\b(?:AND|PLUS)\s+(?:\d+(?:\/\d+)?|ONE|TWO|THREE|FOUR|HALF)\s+(?:TABLETS?|TABS?|CAPSULES?|CAPS?|PUFFS?|DROPS?|ML|UNITS?|SPRAYS?)\b/.exec(s);
   if (multi) out.multiStep = { value: multi[0].toLowerCase(), source: multi[0], certainty: 1 };
   const prn = /\b(AS NEEDED|IF NEEDED|WHEN NEEDED|\bPRN\b)(?:\s+(?:FOR|TO)\s+([A-Z ]+?))?(?=[.,;]|\s+(?:DO NOT|NOT TO|MAX|UP TO|$)|$)/.exec(s);
   if (prn) out.asNeeded = { value: { reason: prn[2]?.trim().toLowerCase() }, source: prn[0], certainty: 1 };
   const max = /(?:DO NOT EXCEED|NOT TO EXCEED|NO MORE THAN|MAXIMUM OF|MAX(?:IMUM)?:?|UP TO)\s+(\d+)\s*[A-Z]*\s*(?:IN|PER|EVERY|A)\s*(?:24 HOURS|DAY)/.exec(s);
   if (max) out.maxPerDay = { value: Number(max[1]), source: max[0], certainty: 1 };
-  const dur = /FOR (\d+|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN|FOURTEEN) (DAYS?|WEEKS?)|UNTIL (ALL )?(GONE|FINISHED)/.exec(s);
-  if (dur) out.duration = { value: dur[0].toLowerCase(), source: dur[0], certainty: 1 };
+  const dur = /FOR (\d+|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN|FOURTEEN) (DAYS?|WEEKS?)|\bX ?(\d+) (DAYS?|WEEKS?)|UNTIL (ALL )?(GONE|FINISHED)/.exec(s);
+  if (dur) out.duration = { value: dur[3] ? `for ${dur[3]} ${dur[4].toLowerCase()}` : dur[0].toLowerCase(), source: dur[0], certainty: 1 };
   const food = /WITH (FOOD|MEALS?|A MEAL|MILK)|ON AN EMPTY STOMACH|BEFORE (MEALS|BREAKFAST|EATING)|AFTER (MEALS|EATING)|30 MINUTES BEFORE [A-Z ]+/.exec(s);
   if (food) out.food = { value: food[0].toLowerCase(), source: food[0], certainty: 1 };
   return out;
@@ -265,7 +267,8 @@ export function dailyPlan(p: ParsedLabel): Plan {
   const a = p.amount!.value;
   const f = p.frequency!.value;
   const unit = p.form?.value ?? "dose";
-  const doseText = a.min === a.max ? `${fmtN(a.min)} ${UNIT_PL(unit, a.min)}` : `${fmtN(a.min)} to ${fmtN(a.max)} ${UNIT_PL(unit, a.max)}`;
+  const fmtLo = (n: number) => (n === 0.5 ? "½" : fmtN(n));
+  const doseText = a.min === a.max ? `${fmtN(a.min)} ${UNIT_PL(unit, a.min)}` : `${fmtLo(a.min)} to ${fmtN(a.max)} ${UNIT_PL(unit, a.max)}`;
   if (p.asNeeded) {
     const max = p.maxPerDay ? ` No more than ${p.maxPerDay.value} in 24 hours.` : "";
     return {
