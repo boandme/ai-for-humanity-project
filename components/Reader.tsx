@@ -149,6 +149,13 @@ export function Reader() {
             <img src={img} alt="The label photo being read" className="w-full" />
           </div>
         )}
+        {ocr && !busy && ocr.confidence < 70 && (
+          <div role="status" className="border-2 border-warn bg-warn-soft p-4 text-warn">
+            <p className="font-bold">This photo was hard to read ({Math.round(ocr.confidence)}% confidence).</p>
+            <p className="mt-1">Lay the bottle on its side, turn on a bright light, move closer so the label fills the photo, and try again.</p>
+            <button className="btn btn-ghost mt-3" onClick={() => fileRef.current?.click()}>Take the photo again</button>
+          </div>
+        )}
         {busy && (
           <div className="card p-4" role="status" aria-live="polite">
             <p className="font-bold">{busy}</p>
@@ -253,6 +260,7 @@ export function Reader() {
             ) : (
               <div className="card p-5">
                 <p className="text-2xl font-bold">I couldn&apos;t turn this into a schedule.</p>
+                {ocr && ocr.confidence < 70 && <p className="mt-2 font-bold">The photo was hard to read, so a clearer photo is the best next step.</p>}
                 <ul className="mt-2 list-disc pl-5 text-muted">{plan?.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
                 {parsed.instruction && <p className="mt-3">The label says: <strong>{parsed.instruction.toLowerCase()}</strong></p>}
                 <p className="mt-3 text-muted">Fix the text on the left if it was misread, or ask your pharmacist to explain the instructions.</p>
