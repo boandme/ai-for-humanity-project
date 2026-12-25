@@ -335,6 +335,11 @@ function MyDay({ list, onChange }: { list: DayEntry[]; onChange: (l: DayEntry[])
           </div>
         ))}
       </div></div>
+      {v.notDaily.length > 0 && (
+        <p className="mt-3 border-2 border-ink bg-paper px-3 py-2">
+          <strong>Not every day:</strong> {v.notDaily.map((e) => e.sentence.replace(/\.$/, "") + ` (${e.name})`).join("; ")}. Mark the days on a calendar.
+        </p>
+      )}
       {v.asNeeded.length > 0 && (
         <p className="mt-3 border-l-4 border-ink bg-paper px-3 py-2">
           <strong>Only when needed:</strong> {v.asNeeded.map((e) => e.sentence.replace(/^Take /, "").replace(/\.$/, "") + ` (${e.name})`).join("; ")}

@@ -39,3 +39,20 @@ describe("names", () => {
     expect(entryFrom(metformin, "METFORMIN HCL")!.id).toBe(entryFrom(metformin, "Metformin Hydrochloride")!.id);
   });
 });
+
+import { parseLabel as PL } from "@/lib/sig";
+import { entryFrom as EF, dayView as DV } from "@/lib/myday";
+describe("not-daily medicines in My day", () => {
+  it("a weekly tablet is listed apart, never in the morning box", () => {
+    const e = EF(PL("ALENDRONATE 70 MG TABLET\nTAKE 1 TABLET BY MOUTH ONCE A WEEK ON SUNDAY"), "Alendronate")!;
+    expect(e.notDaily).toBe(true);
+    expect(e.slots).toEqual([]);
+    const v = DV([e]);
+    expect(v.bySlot.morning).toHaveLength(0);
+    expect(v.notDaily).toHaveLength(1);
+    expect(v.speech).toContain("Not every day: Alendronate 70 mg, 1 tablet once a week, on Sunday.");
+  });
+  it("a patch every 72 hours can still be added", () => {
+    expect(EF(PL("TAKE 1 TABLET BY MOUTH EVERY 72 HOURS"), "X")?.notDaily).toBe(true);
+  });
+});

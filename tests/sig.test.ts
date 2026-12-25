@@ -136,3 +136,18 @@ describe("amounts and wording", () => {
     expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH ONCE A WEEK ON SUNDAY")).sentence).toBe("Take 1 tablet once a week, on Sunday.");
   });
 });
+
+describe("counting the day right", () => {
+  const S = (s: string) => dailyPlan(parseLabel(s)).sentence;
+  it("one drop in each eye twice a day is 4 drops in all, not 2", () => {
+    expect(S("INSTILL 1 DROP INTO EACH EYE TWICE DAILY")).toBe("Instill 1 drop in each eye, 2 times a day. That is 2 drops a day in each eye, 4 drops in all.");
+    expect(S("USE 2 SPRAYS IN EACH NOSTRIL ONCE DAILY")).toContain("4 sprays in all");
+  });
+  it("one ear is counted once", () => {
+    expect(S("INSTILL 2 DROPS INTO THE LEFT EAR THREE TIMES A DAY")).toBe("Instill 2 drops, 3 times a day. That is 6 drops a day.");
+  });
+  it("every 72 hours is every 3 days, never 0 a day", () => {
+    expect(S("APPLY 1 PATCH TO SKIN EVERY 72 HOURS")).toBe("Apply 1 patch every 72 hours (every 3 days).");
+    expect(S("TAKE 1 TABLET BY MOUTH EVERY 48 HOURS")).not.toMatch(/0 tablet/);
+  });
+});

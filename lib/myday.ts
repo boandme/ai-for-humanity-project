@@ -10,6 +10,8 @@ export interface DayEntry {
   form: string;
   slots: Slot[];
   asNeeded: boolean;
+  /** weekly, every other day, every few days: listed apart, never in the daily boxes */
+  notDaily?: boolean;
   /** the card's sentence, e.g. "Take 2 tablets, 2 times a day." */
   sentence: string;
   food?: string;
@@ -30,8 +32,9 @@ export function entryFrom(p: ParsedLabel, name: string): DayEntry | null {
   const plan = dailyPlan(p);
   if (!plan.ok || !p.amount || !plan.sentence) return null;
   const asNeeded = !!p.asNeeded;
-  const slots = asNeeded ? [] : plan.slots ?? [];
-  if (!asNeeded && slots.length === 0) return null;
+  const notDaily = !asNeeded && p.frequency?.value.perDay === null;
+  const slots = asNeeded || notDaily ? [] : plan.slots ?? [];
+  if (!asNeeded && !notDaily && slots.length === 0) return null;
   const strength = p.drug?.value.strength?.toLowerCase();
   name = tidyName(name);
   return {
@@ -41,6 +44,7 @@ export function entryFrom(p: ParsedLabel, name: string): DayEntry | null {
     form: p.form?.value ?? "dose",
     slots,
     asNeeded,
+    ...(notDaily ? { notDaily: true } : {}),
     sentence: plan.sentence,
     food: p.food?.value,
   };
@@ -54,6 +58,7 @@ export function addEntry(list: DayEntry[], e: DayEntry): DayEntry[] {
 export interface DayView {
   bySlot: Record<Slot, { name: string; amount: string; food?: string }[]>;
   asNeeded: DayEntry[];
+  notDaily: DayEntry[];
   /** most separate medicines at any one time of day */
   busiest: { slot: Slot; count: number } | null;
   speech: string;
@@ -65,9 +70,11 @@ export function dayView(list: DayEntry[]): DayView {
   const bySlot = Object.fromEntries(SLOTS.map((s) => [s, [] as DayView["bySlot"][Slot]])) as DayView["bySlot"];
   for (const e of list) for (const s of e.slots) bySlot[s].push({ name: e.name, amount: amountText(e), food: e.food });
   const asNeeded = list.filter((e) => e.asNeeded);
+  const notDaily = list.filter((e) => e.notDaily);
   let busiest: DayView["busiest"] = null;
   for (const s of SLOTS) if (bySlot[s].length && (!busiest || bySlot[s].length > busiest.count)) busiest = { slot: s, count: bySlot[s].length };
   const parts = SLOTS.filter((s) => bySlot[s].length).map((s) => `${SLOT_WORD[s]}: ${bySlot[s].map((x) => `${x.amount} of ${x.name}`).join(", and ")}.`);
+  if (notDaily.length) parts.push(`Not every day: ${notDaily.map((e) => `${e.name}, ${e.sentence.replace(/^\w+ /, "").replace(/\.$/, "")}`).join("; ")}.`);
   if (asNeeded.length) parts.push(`Only when needed: ${asNeeded.map((e) => e.name).join(", ")}.`);
-  return { bySlot, asNeeded, busiest, speech: parts.join(" ") };
+  return { bySlot, asNeeded, notDaily, busiest, speech: parts.join(" ") };
 }

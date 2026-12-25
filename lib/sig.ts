@@ -138,6 +138,8 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
     [/EVERY (\d+) (?:(?:TO|-|OR) ?(\d+) )?HOURS?|\bQ(\d+)(?:-(\d+))?H\b/, (m) => {
       const h = Number(m[1] ?? m[3]);
       const hMax = m[2] ?? m[4] ? Number(m[2] ?? m[4]) : undefined;
+      // more than a day apart: no daily total (24/72 would round to 0 tablets a day)
+      if (h > 24) return { perDay: null, everyHours: h, label: h % 24 === 0 ? `every ${h} hours (every ${h / 24} days)` : `every ${h} hours` };
       return hMax && hMax > h
         ? { perDay: Math.floor(24 / h), everyHours: h, everyHoursMax: hMax, label: `every ${h} to ${hMax} hours` }
         : { perDay: Math.floor(24 / h), everyHours: h, label: `every ${h} hours` };
@@ -276,7 +278,23 @@ export function dailyPlan(p: ParsedLabel): Plan {
   if (f.perDay === null) {
     return { ok: true, reasons, slots: p.slots?.value ?? [], sentence: `${cap(p.verb?.value ?? "take")} ${doseText} ${f.label}.` };
   }
+  // "each eye", "both nostrils": the amount goes in each of two places, so say so and give both totals
+  const pair = /(EACH|BOTH) (EYE|EAR|NOSTRIL)S?/.exec(p.route?.source ?? p.instruction ?? "");
+  const place = pair ? `in each ${pair[2].toLowerCase()}` : null;
   const perDay = { min: a.min * f.perDay, max: a.max * f.perDay };
+  if (place) {
+    const verb = cap(p.verb?.value ?? "use");
+    const tot = (n: number) => `${fmtN(n)} ${UNIT_PL(unit, n)}`;
+    const each = perDay.min === perDay.max ? tot(perDay.min) : `${fmtN(perDay.min)} to ${tot(perDay.max)}`;
+    const all = perDay.min === perDay.max ? tot(perDay.min * 2) : `${fmtN(perDay.min * 2)} to ${tot(perDay.max * 2)}`;
+    return {
+      ok: true,
+      reasons,
+      perDay,
+      slots: p.slots?.value,
+      sentence: `${verb} ${doseText} ${place}, ${f.label}. That is ${each} a day ${place}, ${all} in all.`,
+    };
+  }
   const totalText = perDay.min === perDay.max ? `${fmtN(perDay.min)} ${UNIT_PL(unit, perDay.min)}` : `${fmtN(perDay.min)} to ${fmtN(perDay.max)} ${UNIT_PL(unit, perDay.max)}`;
   return {
     ok: true,
