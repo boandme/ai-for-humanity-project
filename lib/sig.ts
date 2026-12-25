@@ -25,6 +25,10 @@ export interface ParsedLabel {
   slots?: Field<Slot[]>;
   asNeeded?: Field<{ reason?: string }>;
   maxPerDay?: Field<number>;
+  /** what the limit counts, as the label words it: "tablets", "doses" */
+  maxUnit?: string;
+  /** the label sets a limit that couldn't be read: never shown as if there were none */
+  maxUnread?: string;
   duration?: Field<string>;
   food?: Field<string>;
   drug?: Field<{ name: string; strength?: string }>;
@@ -205,7 +209,7 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   // a second amount or a second step ("1 tablet in the morning and 2 at bedtime", "3 on day 1, then 2 daily", a taper)
   const multi = /\bTHEN\b|\bEXCEPT\b|\bON DAYS? \d|\bDAY \d+\b|\bTAPER|(?<!NOT )\bDECREASE|(?<!NOT )\bINCREASE|\b(?:AND|PLUS)\s+(?:\d+(?:\/\d+)?|ONE|TWO|THREE|FOUR|HALF)\s+(?:TABLETS?|TABS?|CAPSULES?|CAPS?|PUFFS?|DROPS?|ML|UNITS?|SPRAYS?)\b/.exec(s);
   if (multi) out.multiStep = { value: multi[0].toLowerCase(), source: multi[0], certainty: 1 };
-  const prn = /\b(AS NEEDED|IF NEEDED|WHEN NEEDED|\bPRN\b)(?:\s+(?:FOR|TO)\s+([A-Z ]+?))?(?=[.,;]|\s+(?:DO NOT|NOT TO|MAX|UP TO|$)|$)/.exec(s);
+  const prn = /\b(AS NEEDED|IF NEEDED|WHEN NEEDED|\bPRN\b)(?:\s+(?:FOR|TO)\s+([A-Z ]+?))?(?=[.,;]|\s*\(|\s+(?:DO NOT|NOT TO|MAX|UP TO|$)|$)/.exec(s);
   // the reason stops where the next instruction or warning starts ("for pain may cause drowsiness")
   const reason = prn?.[2]?.split(/\s+(?:MAY|DO|AVOID|TAKE|WITH|SHAKE|KEEP|REFRIGERATE|NOT|CAUTION)\b/)[0].trim().toLowerCase();
   if (prn) out.asNeeded = { value: { reason }, source: prn[0], certainty: 1 };
@@ -216,8 +220,20 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
     if (prnShort) out.asNeeded = { value: { reason: prnShort[1] && !/^(DO|NOT|MAX|UP)\b/.test(prnShort[1]) ? prnShort[1].toLowerCase() : undefined }, source: prnShort[0], certainty: 1 };
     else if (loose) out.asNeeded = { value: {}, source: loose[0], certainty: 1 };
   }
-  const max = /(?:DO NOT EXCEED|NOT TO EXCEED|NO MORE THAN|MAXIMUM OF|MAX(?:IMUM)?:?|UP TO)\s+(\d+)\s*[A-Z]*\s*(?:IN|PER|EVERY|A)\s*(?:24 HOURS|DAY)/.exec(s);
-  if (max) out.maxPerDay = { value: Number(max[1]), source: max[0], certainty: 1 };
+  // a daily limit, in the ways labels word it: "DO NOT EXCEED 4 TABLETS IN 24 HOURS", "MAX 6 TABLETS/DAY", "(MAX 6/DAY)",
+  // "MAXIMUM 6 TABLETS DAILY", "NOT TO EXCEED 6 IN 24 HRS", "DO NOT TAKE MORE THAN 6", "MAX DAILY DOSE 6 TABLETS"
+  const LIM = "(?:DO NOT EXCEED|NOT TO EXCEED|DO NOT TAKE MORE THAN|DO NOT USE MORE THAN|NO MORE THAN|MAXIMUM(?: OF)?|MAX(?:IMUM)?:?|UP TO)";
+  const UNIT = "(TABLETS?|TABS?|CAPSULES?|CAPS?|DOSES?|TIMES|PUFFS?|SPRAYS?|DROPS?|PATCH(?:ES)?|ML|MG|LOZENGES?|PACKETS?)?";
+  const PERIOD = "(?:\\s*(?:IN|PER|EVERY|A|\\/)\\s*(?:24 ?(?:HOURS?|HRS?)|DAY)|\\s+DAILY|\\s+A DAY)";
+  const max = new RegExp(`${LIM}\\s+(\\d+)\\s*${UNIT}${PERIOD}`).exec(s) ?? new RegExp(`MAX(?:IMUM)? DAILY DOSE:?\\s+(\\d+)\\s*${UNIT}`).exec(s);
+  if (max) {
+    out.maxPerDay = { value: Number(max[1]), source: max[0], certainty: 1 };
+    const u = max[2];
+    if (u) out.maxUnit = /^TIMES|^DOSE/.test(u) ? "doses" : /^TAB/.test(u) ? "tablets" : /^CAP/.test(u) ? "capsules" : /^ML/.test(u) ? "mL" : /^MG/.test(u) ? "mg" : /^PATCH/.test(u) ? "patches" : u.toLowerCase().replace(/s?$/, "s");
+  } else {
+    const lim = /\b(?:MAX(?:IMUM)?|EXCEED|NO MORE THAN|MORE THAN|UP TO)\b[^.;)]*/.exec(s);
+    if (lim && !/EXCEED (?:THE )?(?:RECOMMENDED|PRESCRIBED) DOSE/.test(lim[0])) out.maxUnread = lim[0].trim();
+  }
   const dur = /FOR (\d+|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN|FOURTEEN) (DAYS?|WEEKS?)|\bX ?(\d+) (DAYS?|WEEKS?)|UNTIL (ALL )?(GONE|FINISHED)/.exec(s);
   if (dur) out.duration = { value: dur[3] ? `for ${dur[3]} ${dur[4].toLowerCase()}` : dur[0].toLowerCase(), source: dur[0], certainty: 1 };
   const food = /WITH (FOOD|MEALS?|A MEAL|MILK)|ON AN EMPTY STOMACH|BEFORE (MEALS|BREAKFAST|EATING)|AFTER (MEALS|EATING)|30 MINUTES BEFORE [A-Z ]+/.exec(s);
@@ -313,6 +329,8 @@ export function dailyPlan(p: ParsedLabel): Plan {
     reasons.push(`"${p.frequency.value.label} while awake" depends on your waking hours, so ClearLabel won't give a daily total. Ask your pharmacist how many times a day that is for you.`);
   if (p.frequency?.value.everyHoursMax && !p.asNeeded)
     reasons.push(`The label gives a range of hours between doses (${p.frequency.value.label}) without "as needed". Ask your pharmacist which to use.`);
+  if (p.maxUnread)
+    reasons.push(`The label sets a limit ClearLabel couldn't read ("${p.maxUnread.toLowerCase()}"). Go over it with your pharmacist rather than rely on this card.`);
   if (reasons.length) return { ok: false, reasons };
   const a = p.amount!.value;
   const f = p.frequency!.value;
@@ -323,7 +341,7 @@ export function dailyPlan(p: ParsedLabel): Plan {
   const place = pair ? `in each ${pair[2].toLowerCase()}` : null;
   const doseText = a.min === a.max ? `${fmtN(a.min, unit)} ${UNIT_PL(unit, a.min)}` : `${fmtLo(a.min)} to ${fmtN(a.max, unit)} ${UNIT_PL(unit, a.max)}`;
   if (p.asNeeded) {
-    const max = p.maxPerDay ? ` No more than ${p.maxPerDay.value} in 24 hours.` : "";
+    const max = p.maxPerDay ? ` No more than ${p.maxPerDay.value}${p.maxUnit ? ` ${p.maxPerDay.value === 1 && p.maxUnit !== "mL" && p.maxUnit !== "mg" ? p.maxUnit.replace(/(es|s)$/, "") : p.maxUnit}` : ""} in 24 hours.` : "";
     return {
       ok: true,
       reasons,

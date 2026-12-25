@@ -288,3 +288,22 @@ describe("doses written in mg, and other forms", () => {
     expect(dailyPlan(parseLabel("TAKE 2 PACKETS BY MOUTH DAILY")).sentence).toBe("Take 2 packets, once a day.");
   });
 });
+
+describe("daily limits, however the label words them", () => {
+  const lim = (s: string) => dailyPlan(parseLabel(`TAKE 1 TABLET BY MOUTH EVERY 4 HOURS AS NEEDED FOR PAIN. ${s}`));
+  it("reads MAX 6 TABLETS/DAY, MAXIMUM 6 TABLETS DAILY, 24 HRS, DO NOT TAKE MORE THAN, MAX DAILY DOSE", () => {
+    for (const s of ["MAX 6 TABLETS/DAY", "MAXIMUM 6 TABLETS DAILY", "NOT TO EXCEED 6 TABLETS IN 24 HRS", "DO NOT TAKE MORE THAN 6 TABLETS IN 24 HOURS", "MAX DAILY DOSE 6 TABLETS"])
+      expect(lim(s).sentence).toBe("Take 1 tablet every 4 hours only when needed for pain. No more than 6 tablets in 24 hours.");
+  });
+  it("says what the limit counts", () => {
+    expect(dailyPlan(parseLabel("TAKE 2 TABLETS BY MOUTH EVERY 6 HOURS AS NEEDED. DO NOT EXCEED 4 DOSES IN 24 HOURS")).sentence).toMatch(/No more than 4 doses in 24 hours\.$/);
+  });
+  it("a limit it can't read is refused, never dropped", () => {
+    const d = lim("MAX 6 TABLETS EVERY OTHER WEEK");
+    expect(d.ok).toBe(false);
+    expect(d.reasons.join(" ")).toMatch(/sets a limit ClearLabel couldn't read/);
+  });
+  it("a do-not-exceed-the-dose sticker is not a limit", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH DAILY\nDO NOT EXCEED RECOMMENDED DOSE")).ok).toBe(true);
+  });
+});
