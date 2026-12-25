@@ -29,14 +29,16 @@ export default function How() {
         <li>Times a day map to morning / midday / evening / bedtime pictures; &ldquo;at bedtime&rdquo; and &ldquo;in the morning&rdquo; are respected.</li>
         <li>The total per day is stated (&ldquo;2 tablets, 2 times a day. That is 4 tablets a day.&rdquo;), because saying an instruction and counting it out are different skills.</li>
         <li>As-needed medicines get no fixed schedule, only the label&apos;s maximum.</li>
-        <li>If the amount or frequency is missing, ClearLabel shows the label text and says it can&apos;t make a schedule. If a field&apos;s OCR confidence is below 75%, it asks you to check.</li>
+        <li>If the amount or frequency is missing, ClearLabel shows the label text and says it can&apos;t make a schedule. It does the same when the label has
+          more than one step or amount (1 tablet in the morning and 2 at bedtime, a first-day dose, a taper), or a range of hours
+          that isn&apos;t as needed: those stay with your pharmacist. If a field&apos;s OCR confidence is below 75%, it asks you to check.</li>
         <li>Large text and high contrast from the top of every page, remembered on the device, and read-aloud through the browser&apos;s speech synthesis, with a slower voice if you want it.</li>
         <li>My day merges the cards you add into one page by time of day. Only labels with a clear schedule can be added; as-needed medicines stay in their own list with their limits. It is kept only in this browser and prints on one page.</li>
       </ul>
       <h2 className="mt-8 border-t-2 border-ink pt-3 text-2xl font-bold">5. Testing</h2>
       <p className="mt-2">
-        26 automated tests cover common phrasings (once daily, BID, three times a day, every 6 and 8 hours, at bedtime, half tablets, mL, weekly,
-        ranges, as-needed with maximum, food), the multi-line labels and OCR noise, the &ldquo;4 tablets a day&rdquo; example, and refusals. The four
+        35 automated tests cover common phrasings (once daily, BID, three times a day, every 6 and 8 hours, at bedtime, half tablets, mL, weekly,
+        ranges, as-needed with maximum, food), the multi-line labels and OCR noise, the &ldquo;4 tablets a day&rdquo; example, refusals, split doses, loading doses and tapers. The four
         fictional sample labels were read end to end by the same OCR model.
       </p>
       <h2 className="mt-8 border-t-2 border-ink pt-3 text-2xl font-bold">Limits</h2>

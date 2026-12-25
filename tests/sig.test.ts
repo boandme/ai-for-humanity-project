@@ -95,3 +95,44 @@ describe("auxiliary stickers", () => {
     expect(p.food?.value).toBe("with food or milk");
   });
 });
+
+describe("labels that must not be folded into one plan", () => {
+  const L = (s: string) => dailyPlan(parseLabel(s));
+  it("split doses: 1 in the morning and 2 at bedtime is refused, not read as 1 at bedtime", () => {
+    const plan = L("TAKE 1 TABLET BY MOUTH IN THE MORNING AND 2 TABLETS AT BEDTIME");
+    expect(plan.ok).toBe(false);
+    expect(plan.reasons.join(" ")).toMatch(/more than one step or amount/);
+  });
+  it("a loading dose then a daily dose is refused", () => {
+    expect(L("TAKE 2 TABLETS BY MOUTH ON DAY 1, THEN TAKE 1 TABLET DAILY FOR 4 DAYS").ok).toBe(false);
+  });
+  it("a taper is refused", () => {
+    expect(L("TAKE 4 TABLETS DAILY FOR 3 DAYS THEN DECREASE BY 1 TABLET EVERY 3 DAYS").ok).toBe(false);
+  });
+  it("a range of hours without as-needed is refused", () => {
+    expect(L("TAKE 1 TABLET BY MOUTH EVERY 4 TO 6 HOURS").ok).toBe(false);
+  });
+  it("ordinary labels are still read", () => {
+    expect(L("TAKE 1 CAPSULE BY MOUTH THREE TIMES A DAY FOR 10 DAYS").ok).toBe(true);
+    expect(L("TAKE 1 TABLET BY MOUTH DAILY. DO NOT EXCEED 1 TABLET PER DAY").ok).toBe(true);
+  });
+});
+
+describe("amounts and wording", () => {
+  it("one-half tablet is half a tablet, not a range from 1 to half", () => {
+    const p = P("Take one-half tablet by mouth twice daily");
+    expect(p.amount?.value).toEqual({ min: 0.5, max: 0.5 });
+    expect(dailyPlan(parseLabel("TAKE ONE-HALF TABLET BY MOUTH TWICE DAILY")).sentence).toBe(
+      "Take half a tablet, 2 times a day. That is 1 tablet a day.",
+    );
+  });
+  it("half a tablet is singular", () => {
+    expect(dailyPlan(parseLabel("TAKE 1/2 TABLET BY MOUTH DAILY")).sentence).toBe("Take half a tablet, once a day.");
+  });
+  it("keeps the full range of hours for as-needed medicines", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TO 2 TABLETS BY MOUTH EVERY 4 TO 6 HOURS AS NEEDED FOR PAIN")).sentence).toContain("every 4 to 6 hours");
+  });
+  it("keeps the day of a weekly dose", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH ONCE A WEEK ON SUNDAY")).sentence).toBe("Take 1 tablet once a week, on Sunday.");
+  });
+});

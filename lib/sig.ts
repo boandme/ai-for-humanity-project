@@ -19,7 +19,9 @@ export interface ParsedLabel {
   amount?: Field<{ min: number; max: number }>;
   form?: Field<string>;
   route?: Field<string>;
-  frequency?: Field<{ perDay: number | null; perWeek?: number; everyHours?: number; everyOtherDay?: boolean; label: string }>;
+  frequency?: Field<{ perDay: number | null; perWeek?: number; everyHours?: number; everyHoursMax?: number; everyOtherDay?: boolean; label: string }>;
+  /** the label gives more than one amount or schedule (split doses, a loading dose, a taper): never folded into one plan */
+  multiStep?: Field<string>;
   slots?: Field<Slot[]>;
   asNeeded?: Field<{ reason?: string }>;
   maxPerDay?: Field<number>;
@@ -89,8 +91,9 @@ function parseAmount(s: string): { min: number; max: number; source: string } | 
     }
     return WORD_NUM[x] ?? Number(x);
   };
+  s = s.replace(/\bONE[- ]HALF\b/g, "1/2");
   const range = new RegExp(`\\b${num}\\s*(?:\\(\\s*\\d+\\s*\\)\\s*)?(?:TO|-|OR)\\s*${num}\\b`).exec(s);
-  if (range) return { min: toN(range[1]), max: toN(range[2]), source: range[0] };
+  if (range && toN(range[1]) <= toN(range[2])) return { min: toN(range[1]), max: toN(range[2]), source: range[0] };
   const single = new RegExp(`\\b${num}\\b(?:\\s*\\(\\s*\\d+\\s*\\))?`).exec(s);
   if (single) return { min: toN(single[1]), max: toN(single[1]), source: single[0] };
   return null;
@@ -128,10 +131,16 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   // frequency
   const freqRules: [RegExp, (m: RegExpExecArray) => NonNullable<ParsedLabel["frequency"]>["value"], Slot[] | null][] = [
     [/EVERY OTHER DAY|\bQOD\b/, () => ({ perDay: null, everyOtherDay: true, label: "every other day" }), ["morning"]],
-    [/ONCE (A|EVERY|PER) WEEK|\bWEEKLY\b|ONE TIME (A|PER|EACH) WEEK/, () => ({ perDay: null, perWeek: 1, label: "once a week" }), ["morning"]],
-    [/EVERY (\d+) (TO \d+ )?HOURS?|\bQ(\d+)H\b/, (m) => {
+    [/ONCE (A|EVERY|PER) WEEK|\bWEEKLY\b|ONE TIME (A|PER|EACH) WEEK|EVERY (MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY|SUNDAY)/, () => {
+      const day = /(?:ON |EVERY )(MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY|SUNDAY)S?\b/.exec(s);
+      return { perDay: null, perWeek: 1, label: day ? `once a week, on ${day[1].charAt(0)}${day[1].slice(1).toLowerCase()}` : "once a week" };
+    }, ["morning"]],
+    [/EVERY (\d+) (?:(?:TO|-|OR) ?(\d+) )?HOURS?|\bQ(\d+)(?:-(\d+))?H\b/, (m) => {
       const h = Number(m[1] ?? m[3]);
-      return { perDay: Math.floor(24 / h), everyHours: h, label: `every ${h} hours` };
+      const hMax = m[2] ?? m[4] ? Number(m[2] ?? m[4]) : undefined;
+      return hMax && hMax > h
+        ? { perDay: Math.floor(24 / h), everyHours: h, everyHoursMax: hMax, label: `every ${h} to ${hMax} hours` }
+        : { perDay: Math.floor(24 / h), everyHours: h, label: `every ${h} hours` };
     }, null],
     [/FOUR TIMES (A |PER |EACH )?DAY|FOUR TIMES DAILY|\bQID\b|4 TIMES (A |PER )?DAY|4 TIMES DAILY/, () => ({ perDay: 4, label: "4 times a day" }), null],
     [/THREE TIMES (A |PER |EACH )?DAY|THREE TIMES DAILY|\bTID\b|3 TIMES (A |PER )?DAY|3 TIMES DAILY/, () => ({ perDay: 3, label: "3 times a day" }), null],
@@ -157,6 +166,9 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
       break;
     }
   }
+  // a second amount or a second step ("1 tablet in the morning and 2 at bedtime", "3 on day 1, then 2 daily", a taper)
+  const multi = /\bTHEN\b|\bON DAYS? \d|\bDAY \d+\b|\bTAPER|\bDECREASE|\bINCREASE|\b(?:AND|PLUS)\s+(?:\d+(?:\/\d+)?|ONE|TWO|THREE|FOUR|HALF)\s+(?:TABLETS?|TABS?|CAPSULES?|CAPS?|PUFFS?|DROPS?|ML|UNITS?|SPRAYS?)\b/.exec(s);
+  if (multi) out.multiStep = { value: multi[0].toLowerCase(), source: multi[0], certainty: 1 };
   const prn = /\b(AS NEEDED|IF NEEDED|WHEN NEEDED|\bPRN\b)(?:\s+(?:FOR|TO)\s+([A-Z ]+?))?(?=[.,;]|\s+(?:DO NOT|NOT TO|MAX|UP TO|$)|$)/.exec(s);
   if (prn) out.asNeeded = { value: { reason: prn[2]?.trim().toLowerCase() }, source: prn[0], certainty: 1 };
   const max = /(?:DO NOT EXCEED|NOT TO EXCEED|NO MORE THAN|MAXIMUM OF|MAX(?:IMUM)?:?|UP TO)\s+(\d+)\s*[A-Z]*\s*(?:IN|PER|EVERY|A)\s*(?:24 HOURS|DAY)/.exec(s);
@@ -232,7 +244,7 @@ export interface Plan {
   sentence?: string;
 }
 
-const UNIT_PL = (u: string, n: number) => (n === 1 || u === "mL" ? u : `${u}s`);
+const UNIT_PL = (u: string, n: number) => (n <= 1 || u === "mL" ? u : `${u}s`);
 const fmtN = (n: number) => (n === 0.5 ? "half a" : Number.isInteger(n) ? String(n) : String(n));
 
 /** Turn a parsed label into a daily plan, or explain why it won't (never guesses). */
@@ -241,6 +253,12 @@ export function dailyPlan(p: ParsedLabel): Plan {
   if (!p.instruction) reasons.push("No dosing instruction found on the label.");
   if (!p.amount) reasons.push("The amount per dose wasn't found.");
   if (!p.frequency) reasons.push("How often to take it wasn't found.");
+  if (p.multiStep)
+    reasons.push(
+      `The label has more than one step or amount ("${p.multiStep.source.toLowerCase()}"). ClearLabel won't fold that into one daily plan, so go over it with your pharmacist.`,
+    );
+  if (p.frequency?.value.everyHoursMax && !p.asNeeded)
+    reasons.push(`The label gives a range of hours between doses (${p.frequency.value.label}) without "as needed". Ask your pharmacist which to use.`);
   if (reasons.length) return { ok: false, reasons };
   const a = p.amount!.value;
   const f = p.frequency!.value;

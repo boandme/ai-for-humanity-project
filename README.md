@@ -16,7 +16,8 @@ see all your medicines on one printable page.
 - **Understanding:** a tested parser finds the instruction block and extracts amount (halves and ranges), form, route,
   frequency (daily, BID, TID, QID, every N hours, bedtime, weekly), as-needed use and maximum, duration, food and warnings,
   keeping the exact label text for each field.
-- **Refusing to guess:** if the amount or frequency is missing, or a field reads below 75% confidence, it shows the label text
+- **Refusing to guess:** if the amount or frequency is missing, the label has more than one step or amount (split doses, a
+  first-day dose, a taper), or a field reads below 75% confidence, it shows the label text
   and asks you to check with your pharmacist instead of drawing a schedule.
 - **Drug name:** only the name is sent to NLM RxNorm (to correct misreadings) and MedlinePlus Connect (for an information link).
 
