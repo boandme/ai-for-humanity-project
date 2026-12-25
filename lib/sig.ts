@@ -270,6 +270,9 @@ export function dailyPlan(p: ParsedLabel): Plan {
   const f = p.frequency!.value;
   const unit = p.form?.value ?? "dose";
   const fmtLo = (n: number) => (n === 0.5 && unit !== "mL" ? "½" : fmtN(n, unit));
+  // "each eye", "both nostrils": the amount goes in each of two places, so say so and give both totals
+  const pair = /(EACH|BOTH) (EYE|EAR|NOSTRIL)S?/.exec(p.route?.source ?? p.instruction ?? "");
+  const place = pair ? `in each ${pair[2].toLowerCase()}` : null;
   const doseText = a.min === a.max ? `${fmtN(a.min, unit)} ${UNIT_PL(unit, a.min)}` : `${fmtLo(a.min)} to ${fmtN(a.max, unit)} ${UNIT_PL(unit, a.max)}`;
   if (p.asNeeded) {
     const max = p.maxPerDay ? ` No more than ${p.maxPerDay.value} in 24 hours.` : "";
@@ -277,15 +280,12 @@ export function dailyPlan(p: ParsedLabel): Plan {
       ok: true,
       reasons,
       slots: [],
-      sentence: `${cap(p.verb?.value ?? "take")} ${doseText} ${f.label} only when needed${p.asNeeded.value.reason ? ` for ${p.asNeeded.value.reason}` : ""}.${max}`,
+      sentence: `${cap(p.verb?.value ?? "take")} ${doseText}${place ? ` ${place}` : ""} ${f.label} only when needed${p.asNeeded.value.reason ? ` for ${p.asNeeded.value.reason}` : ""}.${max}`,
     };
   }
   if (f.perDay === null) {
-    return { ok: true, reasons, slots: p.slots?.value ?? [], sentence: `${cap(p.verb?.value ?? "take")} ${doseText} ${f.label}.` };
+    return { ok: true, reasons, slots: p.slots?.value ?? [], sentence: `${cap(p.verb?.value ?? "take")} ${doseText}${place ? ` ${place}` : ""} ${f.label}.` };
   }
-  // "each eye", "both nostrils": the amount goes in each of two places, so say so and give both totals
-  const pair = /(EACH|BOTH) (EYE|EAR|NOSTRIL)S?/.exec(p.route?.source ?? p.instruction ?? "");
-  const place = pair ? `in each ${pair[2].toLowerCase()}` : null;
   const perDay = { min: a.min * f.perDay, max: a.max * f.perDay };
   if (place) {
     const verb = cap(p.verb?.value ?? "use");

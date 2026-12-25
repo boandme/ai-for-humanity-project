@@ -180,3 +180,10 @@ describe("waking hours and liquids", () => {
     expect(S("INJECT 0.5 ML SUBCUTANEOUSLY ONCE WEEKLY").sentence).toBe("Inject 0.5 mL once a week.");
   });
 });
+
+describe("each eye, when needed or weekly", () => {
+  it("keeps 'in each eye' in as-needed and not-daily sentences", () => {
+    expect(dailyPlan(parseLabel("INSTILL 1 DROP INTO EACH EYE EVERY 6 HOURS AS NEEDED FOR ITCHING")).sentence).toContain("1 drop in each eye every 6 hours only when needed");
+    expect(dailyPlan(parseLabel("INSTILL 1 DROP INTO BOTH EYES ONCE A WEEK")).sentence).toBe("Instill 1 drop in each eye once a week.");
+  });
+});
