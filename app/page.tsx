@@ -54,55 +54,65 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-12 lg:grid-cols-12">
-        <div className="lg:col-span-5">
-          <h2 className="text-3xl font-bold">Reading a label isn&apos;t the same as understanding it</h2>
-          <p className="mt-3 text-muted">
-            In a study of 395 primary-care patients, most people with low literacy could repeat &ldquo;Take two tablets by mouth twice daily&rdquo;,
-            but far fewer could count out how many pills that is in a day. That is why ClearLabel always states the total.
-          </p>
-        </div>
-        <div className="lg:col-span-7">
-          <table className="w-full text-left sm:text-lg">
-            <caption className="sr-only">Findings from Davis et al. 2006</caption>
-            <tbody>
-              <tr className="border-y-2 border-ink">
-                <td className="py-3 pr-3 align-top text-2xl font-bold sm:text-3xl tabular">70.7%</td>
-                <td className="py-3">of patients with low literacy could correctly say the instruction</td>
-              </tr>
-              <tr className="border-b border-line">
-                <td className="py-3 pr-3 align-top text-2xl font-bold sm:text-3xl text-coral tabular">34.7%</td>
-                <td className="py-3">could show how many pills that means in a day</td>
-              </tr>
-              <tr className="border-b-2 border-ink">
-                <td className="py-3 pr-3 align-top text-2xl font-bold sm:text-3xl tabular">2.98×</td>
-                <td className="py-3">the risk of misunderstanding for people taking five or more prescription medicines</td>
-              </tr>
-            </tbody>
-          </table>
-          <p className="mt-2 text-muted">Davis TC et al. Literacy and misunderstanding prescription drug labels. <i>Ann Intern Med</i> 2006.</p>
-        </div>
+      <section className="mx-auto max-w-5xl px-4 py-12">
+        <h2 className="text-3xl font-bold sm:text-4xl">Reading a label isn&apos;t the same as understanding it</h2>
+        <p className="mt-3 max-w-3xl text-lg text-muted">
+          In a study of 395 primary-care patients, most people with low literacy could repeat &ldquo;Take two tablets by mouth twice daily&rdquo;,
+          but far fewer could count out how many pills that is in a day. That is why ClearLabel always states the total.
+        </p>
+        <figure className="mt-8 space-y-6">
+          <IconRow pct={70.7} label="could say the instruction correctly" />
+          <IconRow pct={34.7} label="could show how many pills that means in a day" />
+          <figcaption className="border-t-2 border-ink pt-3 text-muted">
+            Patients with low literacy, out of every 10. People taking five or more prescription medicines had 2.98 times the risk of
+            misunderstanding a label. Davis TC et al., <i>Ann Intern Med</i> 2006.
+          </figcaption>
+        </figure>
       </section>
 
       <section className="border-t-2 border-ink bg-paper">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-12 lg:grid-cols-12">
-          <h2 className="text-3xl font-bold lg:col-span-5">What it does, and where it stops</h2>
-          <dl className="divide-y divide-line border-y-2 border-ink lg:col-span-7">
+        <div className="mx-auto max-w-5xl px-4 py-12">
+          <h2 className="text-3xl font-bold sm:text-4xl">What it does, and where it stops</h2>
+          <dl className="mt-6 grid grid-cols-1 gap-x-10 gap-y-6 md:grid-cols-2">
             {[
               ["Reads on your device", "A neural OCR model (Tesseract LSTM) runs in your browser. The photo is never uploaded."],
               ["Understands pharmacy shorthand", "BID, TID, “every 6 hours”, “1 to 2 tablets”, “as needed for pain”, “for 10 days”, with food, warnings."],
               ["Shows the day and adds it up", "Pictures for morning, midday, evening and bedtime, and the total per day said plainly. Read aloud with one button."],
               ["Puts your medicines on one page", "Add each card to My day to see every medicine by time of day, and print it for the fridge or a carer."],
               ["Knows when to stop", "Hard-to-read parts are flagged. If it can't be sure, it shows the label text instead of guessing."],
+              ["Never changes your instructions", "It only rearranges what the label says. Your pharmacist and doctor have the last word."],
             ].map(([t, d]) => (
-              <div key={t} className="grid gap-1 py-4 sm:grid-cols-5 sm:gap-6">
-                <dt className="text-lg font-bold sm:col-span-2">{t}</dt>
-                <dd className="text-muted sm:col-span-3">{d}</dd>
+              <div key={t} className="border-t-2 border-ink pt-3">
+                <dt className="text-xl font-bold">{t}</dt>
+                <dd className="mt-1 text-muted">{d}</dd>
               </div>
             ))}
           </dl>
         </div>
       </section>
     </>
+  );
+}
+
+/** Ten tablets, filled in proportion: a picture of "x out of 10". */
+function IconRow({ pct, label }: { pct: number; label: string }) {
+  const filled = pct / 10;
+  return (
+    <div className="grid grid-cols-1 items-center gap-3 sm:grid-cols-[auto_1fr] sm:gap-6">
+      <div className="flex flex-wrap gap-1" role="img" aria-label={`${pct}% ${label}: about ${Math.round(filled)} out of 10`}>
+        {Array.from({ length: 10 }, (_, i) => {
+          const f = Math.max(0, Math.min(1, filled - i));
+          return (
+            <svg key={i} viewBox="0 0 32 32" className="h-8 w-8 sm:h-10 sm:w-10" aria-hidden="true">
+              <defs><clipPath id={`c${pct}-${i}`}><rect x="0" y="0" width={32 * f} height="32" /></clipPath></defs>
+              <circle cx="16" cy="16" r="13" fill="#fff" stroke="currentColor" strokeWidth="2" />
+              <circle cx="16" cy="16" r="13" className="fill-brand" clipPath={`url(#c${pct}-${i})`} />
+              <path d="M5 16h22" stroke="currentColor" strokeWidth="1.5" />
+            </svg>
+          );
+        })}
+      </div>
+      <p className="text-lg"><strong className="text-2xl tabular">{pct}%</strong> {label}</p>
+    </div>
   );
 }
