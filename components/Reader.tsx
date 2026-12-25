@@ -267,7 +267,7 @@ export function Reader() {
               </div>
             )}
             {parsed.instruction && (
-              <div className="border-l-4 border-ink bg-paper p-4">
+              <div className="border-2 border-ink bg-paper p-4">
                 <p className="text-muted">Exactly what the label says:</p>
                 <p className="mt-1 font-mono">{parsed.instruction}</p>
                 {parsed.fixes.length > 0 && <p className="mt-2 text-sm text-muted">Corrected likely misreadings: {parsed.fixes.join("; ")}.</p>}
@@ -341,7 +341,7 @@ function MyDay({ list, onChange }: { list: DayEntry[]; onChange: (l: DayEntry[])
         </p>
       )}
       {v.asNeeded.length > 0 && (
-        <p className="mt-3 border-l-4 border-ink bg-paper px-3 py-2">
+        <p className="mt-3 border-2 border-ink bg-paper px-3 py-2">
           <strong>Only when needed:</strong> {v.asNeeded.map((e) => e.sentence.replace(/^Take /, "").replace(/\.$/, "") + ` (${e.name})`).join("; ")}
         </p>
       )}
