@@ -237,7 +237,9 @@ describe("more label phrasings", () => {
   it("before bedtime and before breakfast", () => {
     expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH 1 HOUR BEFORE BEDTIME")).slots).toEqual(["bedtime"]);
     expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH 30 MINUTES BEFORE BREAKFAST")).slots).toEqual(["morning"]);
-    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH BEFORE BREAKFAST AND DINNER")).ok).toBe(false);
+    const bd = parseLabel("TAKE 1 TABLET BY MOUTH BEFORE BREAKFAST AND DINNER");
+    expect(dailyPlan(bd).slots).toEqual(["morning", "evening"]);
+    expect(bd.food?.value).toBe("before breakfast and dinner");
   });
 });
 
@@ -321,5 +323,14 @@ describe("named weekdays, every N days, and which eye", () => {
   });
   it("keeps the left or right eye", () => {
     expect(dailyPlan(parseLabel("PLACE 1 DROP INTO RIGHT EYE TWICE DAILY")).sentence).toBe("Place 1 drop in the right eye, 2 times a day. That is 2 drops a day.");
+  });
+});
+
+describe("meals named as the schedule", () => {
+  it("with breakfast and dinner is twice a day; breakfast, lunch and dinner three times", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH WITH BREAKFAST AND DINNER")).slots).toEqual(["morning", "evening"]);
+    expect(dailyPlan(parseLabel("TAKE 1 CAPSULE BY MOUTH WITH BREAKFAST, LUNCH AND DINNER")).perDay).toEqual({ min: 3, max: 3 });
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH TWICE DAILY WITH BREAKFAST AND DINNER")).perDay).toEqual({ min: 2, max: 2 });
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH WITH BREAKFAST AND 1 TABLET WITH DINNER")).ok).toBe(false);
   });
 });

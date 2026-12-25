@@ -188,6 +188,8 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
     [/FOUR TIMES (A |PER |EACH )?DAY|FOUR TIMES DAILY|\bQID\b|4 TIMES (A |PER )?DAY|4 TIMES DAILY/, () => ({ perDay: 4, label: "4 times a day" }), null],
     [/THREE TIMES (A |PER |EACH )?DAY|THREE TIMES DAILY|\bTID\b|3 TIMES (A |PER )?DAY|3 TIMES DAILY/, () => ({ perDay: 3, label: "3 times a day" }), null],
     [/TWICE (A |PER |EACH )?DAY|TWICE DAILY|TWO TIMES (A |PER |EACH )?DAY|TWO TIMES DAILY|\bBID\b|2 TIMES (A |PER )?DAY|2 TIMES DAILY/, () => ({ perDay: 2, label: "2 times a day" }), null],
+    [/BREAKFAST,? LUNCH,? AND (?:DINNER|SUPPER)/, () => ({ perDay: 3, label: "3 times a day, at breakfast, lunch and dinner" }), ["morning", "midday", "evening"]],
+    [/BREAKFAST AND (?:DINNER|SUPPER)/, () => ({ perDay: 2, label: "2 times a day, at breakfast and dinner" }), ["morning", "evening"]],
     [/(?:EVERY |IN THE |EACH )?MORNING AND (?:EVERY |IN THE |EACH )?(?:EVENING|NIGHT)/, () => ({ perDay: 2, label: "2 times a day, morning and evening" }), ["morning", "evening"]],
     [/(?:EVERY |IN THE |EACH )?MORNING AND (?:AT )?BEDTIME/, () => ({ perDay: 2, label: "2 times a day, morning and bedtime" }), ["morning", "bedtime"]],
     [/AT BEDTIME|BEFORE BEDTIME|\bQHS\b|AT NIGHT|EVERY NIGHT|NIGHTLY/, () => ({ perDay: 1, label: "once a day at bedtime" }), ["bedtime"]],
@@ -246,7 +248,7 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   }
   const dur = /FOR (\d+|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN|FOURTEEN) (DAYS?|WEEKS?)|\bX ?(\d+) (DAYS?|WEEKS?)|UNTIL (ALL )?(GONE|FINISHED)/.exec(s);
   if (dur) out.duration = { value: dur[3] ? `for ${dur[3]} ${dur[4].toLowerCase()}` : dur[0].toLowerCase(), source: dur[0], certainty: 1 };
-  const food = /WITH (FOOD|MEALS?|A MEAL|MILK)|ON AN EMPTY STOMACH|BEFORE (MEALS|BREAKFAST|EATING)|AFTER (MEALS|EATING)|30 MINUTES BEFORE [A-Z ]+/.exec(s);
+  const food = /(?:BEFORE|AFTER) BREAKFAST,? (?:LUNCH,? )?AND (?:DINNER|SUPPER)|WITH (FOOD|MEALS?|A MEAL|MILK)|ON AN EMPTY STOMACH|BEFORE (MEALS|BREAKFAST|EATING)|AFTER (MEALS|EATING)|30 MINUTES BEFORE [A-Z ]+/.exec(s);
   if (food) out.food = { value: food[0].toLowerCase(), source: food[0], certainty: 1 };
   return out;
 }

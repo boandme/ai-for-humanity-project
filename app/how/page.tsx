@@ -37,7 +37,7 @@ export default function How() {
       </ul>
       <h2 className="mt-8 border-t-2 border-ink pt-3 text-2xl font-bold">5. Testing</h2>
       <p className="mt-2">
-        70 automated tests cover common phrasings (once daily, BID, three times a day, every 6 and 8 hours, at bedtime, at a clock time, sticker lines skipped, OCR slips inside words such as sticker lines skipped, half tabletsldquo;TW1CEsticker lines skipped, half tabletsrdquo;, 2X DAILY, doses in mg, half tablets, mL, weekly,
+        71 automated tests cover common phrasings (once daily, BID, three times a day, every 6 and 8 hours, at bedtime, at a clock time, sticker lines skipped, OCR slips inside words such as sticker lines skipped, half tabletsldquo;TW1CEsticker lines skipped, half tabletsrdquo;, 2X DAILY, doses in mg, half tablets, mL, weekly,
         dose ranges kept apart from hour ranges, as-needed with a daily limit in any of its wordings (or a refusal when the limit can’t be read), PRN without &ldquo;for&rdquo;, food), the multi-line labels and OCR noise, the &ldquo;4 tablets a day&rdquo; example, refusals, split doses, loading doses, tapers, each-eye totals, doses days apart, medicines on named weekdays, which eye or ear, and weekly medicines kept out of the daily boxes. The four
         fictional sample labels were read end to end by the same OCR model.
       </p>
