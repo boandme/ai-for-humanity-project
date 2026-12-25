@@ -253,3 +253,26 @@ describe("sticker lines that start with a verb", () => {
     expect(dailyPlan(parseLabel("WARFARIN 5 MG\nTAKE 1 TABLET BY MOUTH DAILY\nOR AS DIRECTED BY YOUR DOCTOR")).sentence).toMatch(/also says "as directed"/);
   });
 });
+
+describe("OCR inside dosing words and 2X DAILY", () => {
+  it("TW1CE and TWlCE are twice, not once", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH TW1CE DAILY")).perDay).toEqual({ min: 2, max: 2 });
+    const p = parseLabel("TAKE 2 TABLETS BY MOUTH TWlCE DAILY");
+    expect(dailyPlan(p).perDay).toEqual({ min: 4, max: 4 });
+    expect(p.fixes.join(" ")).toMatch(/as "TWICE"/);
+  });
+  it("2X DAILY and 3X A DAY", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH 2X DAILY")).perDay).toEqual({ min: 2, max: 2 });
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH 3 X A DAY")).perDay).toEqual({ min: 3, max: 3 });
+  });
+  it("an unreadable count next to DAILY is refused, not read as once a day", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH TWXCE DAILY")).ok).toBe(false);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH SEVERAL TIMES DAILY")).ok).toBe(false);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH AT THE SAME TIME DAILY")).perDay).toEqual({ min: 1, max: 1 });
+    expect(dailyPlan(parseLabel("TAKE TWO TABLETS BY MOUTH DAILY")).perDay).toEqual({ min: 2, max: 2 });
+  });
+  it("digits inside HOURS, MOUTH, DAILY", () => {
+    expect(parseLabel("TAKE 1 TABLET BY MOUTH EVERY 6 H0URS").frequency?.value.everyHours).toBe(6);
+    expect(parseLabel("TAKE 1 TABLET BY M0UTH DA1LY").frequency?.value.perDay).toBe(1);
+  });
+});

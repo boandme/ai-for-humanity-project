@@ -78,6 +78,18 @@ export function cleanOcr(text: string): { text: string; fixes: string[] } {
     fixes.push(`read "${m}" as "${d}0"`);
     return `${d}0`;
   });
+  // a digit or L inside a dosing word: "TW1CE", "DA1LY", "H0URS", "TABIET"
+  const WORD_FIXES: [RegExp, string][] = [
+    [/\bTW[1IL|!]CE\b/g, "TWICE"], [/\bDA[1IL|!][1IL|!]Y\b/g, "DAILY"], [/\bH[0O]URS?\b/g, "HOURS"], [/\bM[0O]UTH\b/g, "MOUTH"],
+    [/\bTAB[1IL|!]ETS?\b/g, "TABLET"], [/\bT[1IL|!]MES\b/g, "TIMES"], [/\bN[1IL|!]GHT\b/g, "NIGHT"], [/\bM[0O]RN[1IL|!]NG\b/g, "MORNING"],
+  ];
+  for (const [re, word] of WORD_FIXES) {
+    t = t.replace(re, (m) => {
+      const fixed = word === "TABLET" && /S$/.test(m) ? "TABLETS" : word === "HOURS" && !/S$/.test(m) ? "HOUR" : word;
+      if (m !== fixed) fixes.push(`read "${m}" as "${fixed}"`);
+      return fixed;
+    });
+  }
   t = t.replace(/[ \t]+/g, " ");
   return { text: t, fixes };
 }
@@ -147,6 +159,10 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
         ? { perDay: Math.floor(24 / h), everyHours: h, everyHoursMax: hMax, label: `every ${h} to ${hMax} hours` }
         : { perDay: Math.floor(24 / h), everyHours: h, label: `every ${h} hours` };
     }, null],
+    [/\b([1-6]) ?X ?(?:DAILY|A DAY|PER DAY|\/ ?DAY|EACH DAY)\b/, (m) => {
+      const n = Number(m[1]);
+      return { perDay: n, label: n === 1 ? "once a day" : `${n} times a day` };
+    }, null],
     [/FOUR TIMES (A |PER |EACH )?DAY|FOUR TIMES DAILY|\bQID\b|4 TIMES (A |PER )?DAY|4 TIMES DAILY/, () => ({ perDay: 4, label: "4 times a day" }), null],
     [/THREE TIMES (A |PER |EACH )?DAY|THREE TIMES DAILY|\bTID\b|3 TIMES (A |PER )?DAY|3 TIMES DAILY/, () => ({ perDay: 3, label: "3 times a day" }), null],
     [/TWICE (A |PER |EACH )?DAY|TWICE DAILY|TWO TIMES (A |PER |EACH )?DAY|TWO TIMES DAILY|\bBID\b|2 TIMES (A |PER )?DAY|2 TIMES DAILY/, () => ({ perDay: 2, label: "2 times a day" }), null],
@@ -159,6 +175,8 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   ];
   for (const [re, f, slots] of freqRules) {
     const m = re.exec(s);
+    // a once-a-day word next to an unread count ("TWXCE DAILY", "2 TIMS DAILY") is not once a day: leave it unread so the card refuses
+    if (m && re.source.startsWith("ONCE (A |PER |EACH )?DAY") && /\bTW(?!O\b|ELVE\b|ENTY\b)[A-Z0-9]*\b|\b\d+ ?X\b|\bTIM(?!E\b)[A-Z]*\b/.test(s.slice(0, m.index + m[0].length))) break;
     if (m) {
       const v = f(m);
       out.frequency = { value: v, source: m[0], certainty: 1 };
