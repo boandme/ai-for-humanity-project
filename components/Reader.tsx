@@ -1,7 +1,7 @@
 "use client";
 import { apiFetch, BASE_PATH } from "@/lib/api-client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DoseIcon, SlotIcon } from "./Icons";
+import { DoseIcon, SlotIcon, SpeakerIcon, WarnIcon } from "./Icons";
 import { dailyPlan, parseLabel, type ParsedLabel, type Slot } from "@/lib/sig";
 import { fieldConfidence, recognize, type OcrResult } from "@/lib/ocr";
 import { addEntry, dayView, entryFrom, SLOTS, type DayEntry } from "@/lib/myday";
@@ -37,15 +37,9 @@ export function Reader() {
   const [progress, setProgress] = useState(0);
   const [err, setErr] = useState<string | null>(null);
   const [drug, setDrug] = useState<Drug | null>(null);
-  const [size, setSize] = useState<"m" | "l" | "xl">("m");
-  const [contrast, setContrast] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    document.documentElement.dataset.size = size;
-    document.documentElement.dataset.contrast = contrast ? "high" : "normal";
-  }, [size, contrast]);
 
   const parsed: ParsedLabel | null = useMemo(() => (text.trim() ? parseLabel(text) : null), [text]);
   const plan = useMemo(() => (parsed ? dailyPlan(parsed) : null), [parsed]);
@@ -111,21 +105,26 @@ export function Reader() {
     : "";
 
   return (
-    <div className="grid gap-6 lg:grid-cols-5">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
       <section className="space-y-4 lg:col-span-2" aria-labelledby="in-h">
         <h2 id="in-h" className="sr-only">Label photo</h2>
-        <div className="card space-y-3 p-4">
+        <div className="card space-y-4 p-4 sm:p-5">
           <div className="flex flex-wrap gap-2">
-            <button className="btn btn-primary !px-5 !py-3 text-base" onClick={() => fileRef.current?.click()}>Take or choose a photo</button>
+            <button className="btn btn-primary text-lg" onClick={() => fileRef.current?.click()}>Take or choose a photo</button>
             <input ref={fileRef} type="file" accept="image/*" capture="environment" className="sr-only" aria-label="Photo of a prescription label"
               onChange={(e) => { const f = e.target.files?.[0]; if (f) run(f, URL.createObjectURL(f)); e.target.value = ""; }} />
           </div>
-          <p className="text-sm text-muted">The photo is read on this device. It is never uploaded.</p>
+          <ul className="list-disc space-y-1 pl-5">
+            <li>Lay the bottle on its side so the label is as flat as you can get it.</li>
+            <li>Use bright light, without glare on the label.</li>
+            <li>Fill the photo with the label and hold still.</li>
+          </ul>
+          <p className="text-muted">The photo is read on this device. It is never uploaded.</p>
           <div>
             <p className="label">Or try a fictional sample label</p>
             <div className="flex flex-wrap gap-2">
               {SAMPLES.map((s) => (
-                <button key={s.key} className="btn btn-ghost text-sm" onClick={() => run(`${BASE_PATH}/samples/${s.key}.png`, `${BASE_PATH}/samples/${s.key}.png`)}>{s.label}</button>
+                <button key={s.key} className="btn btn-ghost" onClick={() => run(`${BASE_PATH}/samples/${s.key}.png`, `${BASE_PATH}/samples/${s.key}.png`)}>{s.label}</button>
               ))}
             </div>
           </div>
@@ -138,27 +137,18 @@ export function Reader() {
         )}
         {busy && (
           <div className="card p-4" role="status" aria-live="polite">
-            <p className="text-sm font-medium">{busy}</p>
-            <div className="mt-2 h-2 rounded-full bg-paper" aria-hidden="true"><div className="h-2 rounded-full bg-brand transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} /></div>
+            <p className="font-bold">{busy}</p>
+            <div className="mt-2 h-4 border-2 border-ink bg-white" aria-hidden="true"><div className="h-full bg-brand transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} /></div>
           </div>
         )}
-        {err && <p role="alert" className="rounded-lg bg-coral-soft px-4 py-3 text-sm text-coral">{err}</p>}
+        {err && <p role="alert" className="border-2 border-coral bg-coral-soft px-4 py-3 text-coral">{err}</p>}
         {(ocr || text) && (
           <div className="card p-4">
             <label className="label" htmlFor="ocr-text">Text read from the label: fix any mistakes and the card updates</label>
-            <textarea id="ocr-text" className="field h-48 font-mono text-xs" value={text} onChange={(e) => setText(e.target.value)} />
-            {ocr && <p className="mt-1 text-xs text-muted tabular">Read in {(ocr.ms / 1000).toFixed(1)} s · average word confidence {Math.round(ocr.confidence)}%</p>}
+            <textarea id="ocr-text" className="field h-52 font-mono text-sm" value={text} onChange={(e) => setText(e.target.value)} />
+            {ocr && <p className="mt-1 text-sm text-muted tabular">Read in {(ocr.ms / 1000).toFixed(1)} s · average word confidence {Math.round(ocr.confidence)}%</p>}
           </div>
         )}
-        <div className="card flex flex-wrap items-center gap-2 p-3 text-sm" role="group" aria-label="Display settings">
-          <span className="text-muted">Text size</span>
-          {(["m", "l", "xl"] as const).map((s) => (
-            <button key={s} className={`btn !px-3 !py-1 ${size === s ? "btn-primary" : "btn-ghost"}`} aria-pressed={size === s} onClick={() => setSize(s)}>
-              {s === "m" ? "A" : s === "l" ? "A+" : "A++"}
-            </button>
-          ))}
-          <button className={`btn !px-3 !py-1 ${contrast ? "btn-primary" : "btn-ghost"}`} aria-pressed={contrast} onClick={() => setContrast(!contrast)}>High contrast</button>
-        </div>
       </section>
 
       <section ref={resultRef} tabIndex={-1} className="space-y-4 outline-none lg:col-span-3" aria-labelledby="out-h" aria-live="polite">
@@ -172,33 +162,32 @@ export function Reader() {
         {parsed && (
           <>
             <div className="card p-5">
-              <p className="text-sm font-semibold uppercase tracking-wide text-muted">Medicine</p>
-              <p className="mt-1 text-3xl font-bold">{drugName ?? "Name not found"} {parsed.drug?.value.strength && <span className="font-semibold text-muted">{parsed.drug.value.strength.toLowerCase()}</span>}</p>
+              <p className="text-3xl font-bold">{drugName ?? "Name not found"} {parsed.drug?.value.strength && <span className="text-muted">{parsed.drug.value.strength.toLowerCase()}</span>}</p>
               {drug?.match && parsed.drug && drug.match.name.toUpperCase() !== parsed.drug.value.name && (
                 <p className="mt-1 text-sm text-muted">Label read as &ldquo;{parsed.drug.value.name}&rdquo;; matched to {drug.match.name} in the NLM RxNorm database.</p>
               )}
-              {drug?.medlineplus && <a className="mt-2 inline-block text-brand underline" href={drug.medlineplus} target="_blank" rel="noreferrer">About this medicine on MedlinePlus</a>}
+              {drug?.medlineplus && <a className="mt-2 inline-block font-bold text-brand underline underline-offset-4 hover:decoration-2" href={drug.medlineplus} target="_blank" rel="noreferrer">About this medicine on MedlinePlus</a>}
             </div>
             {plan?.ok ? (
-              <div className={`card p-5 ${uncertain ? "border-warn" : ""}`}>
+              <div className={`card p-5 ${uncertain ? "!border-warn !border-4" : ""}`}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <p className="text-2xl font-semibold leading-snug">{plan.sentence}</p>
-                  <div className="flex shrink-0 flex-wrap gap-2">
-                    <button className="btn btn-primary" onClick={() => speak(speech)}>🔊 Read aloud</button>
+                  <p className="text-3xl font-bold leading-snug">{plan.sentence}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <button className="btn btn-primary" onClick={() => speak(speech)}><SpeakerIcon />Read aloud</button>
                     {parsed && (() => {
                       const e = entryFrom(parsed, drugName ?? "Unnamed medicine");
                       if (!e) return null;
                       const added = myDay.some((x) => x.id === e.id);
                       return (
                         <button className="btn btn-ghost" disabled={added} onClick={() => saveDay(addEntry(myDay, e))}>
-                          {added ? "✓ In my day" : "+ Add to my day"}
+                          {added ? "Added to my day" : "Add to my day"}
                         </button>
                       );
                     })()}
                   </div>
                 </div>
                 {uncertain && (
-                  <p className="mt-3 rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">
+                  <p className="mt-3 border-2 border-warn bg-warn-soft px-3 py-2 font-bold text-warn">
                     Part of this was hard to read. Compare it with the label, or ask your pharmacist.
                   </p>
                 )}
@@ -210,9 +199,9 @@ export function Reader() {
                       const whole = Math.floor(n);
                       const frac = n - whole;
                       return (
-                        <div key={s} className={`rounded-xl border-2 p-3 text-center ${on ? "border-brand bg-brand-soft" : "border-dashed border-line text-muted [&_svg]:opacity-40"}`}>
+                        <div key={s} className={`bin p-3 text-center ${on ? "bin-on" : "bin-off [&_svg]:opacity-40"}`}>
                           <SlotIcon slot={s} className="mx-auto h-12 w-12 text-ink" />
-                          <p className="mt-1 font-semibold">{SLOT_NAMES[s]}</p>
+                          <p className="mt-1 text-lg font-bold">{SLOT_NAMES[s]}</p>
                           <div className="mt-2 flex min-h-9 flex-wrap justify-center gap-1 text-ink">
                             {on && n <= 6 && Array.from({ length: whole }, (_, i) => <DoseIcon key={i} form={parsed.form?.value ?? "tablet"} />)}
                             {on && frac > 0 && <DoseIcon form={parsed.form?.value ?? "tablet"} fraction={frac} />}
@@ -225,37 +214,40 @@ export function Reader() {
                   </div>
                 )}
                 {parsed.amount && parsed.amount.value.min !== parsed.amount.value.max && (
-                  <p className="mt-2 text-sm text-muted">The label gives a range; the picture shows the most per dose. Ask your pharmacist how many to take.</p>
+                  <p className="mt-2 text-muted">The label gives a range; the picture shows the most per dose. Ask your pharmacist how many to take.</p>
                 )}
                 {parsed.frequency?.value.everyHours && !parsed.asNeeded && (
-                  <p className="mt-2 text-sm text-muted">The label says every {parsed.frequency.value.everyHours} hours; the times above are a guide for a waking day.</p>
+                  <p className="mt-2 text-muted">The label says every {parsed.frequency.value.everyHours} hours; the times above are a guide for a waking day.</p>
                 )}
-                <dl className="mt-5 grid gap-3 sm:grid-cols-2">
-                  {parsed.food && <div className="rounded-lg bg-paper p-3"><dt className="text-sm text-muted">Food</dt><dd className="text-lg font-semibold">{parsed.food.value}</dd></div>}
-                  {parsed.duration && <div className="rounded-lg bg-paper p-3"><dt className="text-sm text-muted">How long</dt><dd className="text-lg font-semibold">{parsed.duration.value}</dd></div>}
-                  {parsed.route && <div className="rounded-lg bg-paper p-3"><dt className="text-sm text-muted">How</dt><dd className="text-lg font-semibold">{parsed.route.value}</dd></div>}
-                  {parsed.quantity && <div className="rounded-lg bg-paper p-3"><dt className="text-sm text-muted">In the bottle</dt><dd className="text-lg font-semibold">{parsed.quantity.value}{plan.perDay && plan.perDay.max > 0 ? ` (about ${Math.floor(parsed.quantity.value / plan.perDay.max)} days)` : ""}</dd></div>}
-                  {parsed.refills && <div className="rounded-lg bg-paper p-3"><dt className="text-sm text-muted">Refills</dt><dd className="text-lg font-semibold">{parsed.refills.value}</dd></div>}
+                <dl className="mt-5 grid border-t-2 border-ink sm:grid-cols-2 sm:gap-x-6">
+                  {parsed.food && <div className="border-b border-line py-3"><dt className="text-muted">Food</dt><dd className="text-xl font-bold">{parsed.food.value}</dd></div>}
+                  {parsed.duration && <div className="border-b border-line py-3"><dt className="text-muted">How long</dt><dd className="text-xl font-bold">{parsed.duration.value}</dd></div>}
+                  {parsed.route && <div className="border-b border-line py-3"><dt className="text-muted">How</dt><dd className="text-xl font-bold">{parsed.route.value}</dd></div>}
+                  {parsed.quantity && <div className="border-b border-line py-3"><dt className="text-muted">In the bottle</dt><dd className="text-xl font-bold">{parsed.quantity.value}{plan.perDay && plan.perDay.max > 0 ? ` (about ${Math.floor(parsed.quantity.value / plan.perDay.max)} days)` : ""}</dd></div>}
+                  {parsed.refills && <div className="border-b border-line py-3"><dt className="text-muted">Refills</dt><dd className="text-xl font-bold">{parsed.refills.value}</dd></div>}
                 </dl>
                 {parsed.warnings.length > 0 && (
                   <ul className="mt-4 space-y-1.5">
-                    {parsed.warnings.map((w) => <li key={w} className="rounded-lg bg-[#ffd400] px-3 py-2 font-semibold text-black">⚠ {w}</li>)}
+                    {parsed.warnings.map((w) => <li key={w} className="sticker flex items-center gap-2 px-3 py-2"><WarnIcon className="h-6 w-6 shrink-0" />{w}</li>)}
                   </ul>
                 )}
+                <p className="mt-5 border-t-2 border-ink pt-3 font-bold">
+                  Next: check this against the bottle. Then add it to My day, so all your medicines sit on one page you can print.
+                </p>
               </div>
             ) : (
               <div className="card p-5">
-                <p className="text-lg font-semibold">I couldn&apos;t turn this into a schedule.</p>
+                <p className="text-2xl font-bold">I couldn&apos;t turn this into a schedule.</p>
                 <ul className="mt-2 list-disc pl-5 text-muted">{plan?.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
                 {parsed.instruction && <p className="mt-3">The label says: <strong>{parsed.instruction.toLowerCase()}</strong></p>}
-                <p className="mt-3 text-sm text-muted">Fix the text on the left if it was misread, or ask your pharmacist to explain the instructions.</p>
+                <p className="mt-3 text-muted">Fix the text on the left if it was misread, or ask your pharmacist to explain the instructions.</p>
               </div>
             )}
             {parsed.instruction && (
-              <div className="card p-4 text-sm">
+              <div className="border-l-4 border-ink bg-paper p-4">
                 <p className="text-muted">Exactly what the label says:</p>
                 <p className="mt-1 font-mono">{parsed.instruction}</p>
-                {parsed.fixes.length > 0 && <p className="mt-2 text-xs text-muted">Corrected likely misreadings: {parsed.fixes.join("; ")}.</p>}
+                {parsed.fixes.length > 0 && <p className="mt-2 text-sm text-muted">Corrected likely misreadings: {parsed.fixes.join("; ")}.</p>}
               </div>
             )}
           </>
@@ -263,7 +255,7 @@ export function Reader() {
         {myDay.length > 0 && <MyDay list={myDay} onChange={saveDay} />}
         {parsed && (
           <>
-            <p className="rounded-xl bg-brand-soft px-4 py-3 text-sm text-brand-dark">
+            <p className="text-muted">
               ClearLabel only rearranges what your label says. It is an educational prototype, not a medical device. Always follow your pharmacist&apos;s and doctor&apos;s instructions.
             </p>
           </>
@@ -279,13 +271,13 @@ function MyDay({ list, onChange }: { list: DayEntry[]; onChange: (l: DayEntry[])
     <section id="myday" className="card p-5" aria-labelledby="myday-h">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="myday-h" className="text-2xl font-semibold">My day</h2>
-          <p className="text-sm text-muted">
+          <h2 id="myday-h" className="text-3xl font-bold">My day</h2>
+          <p className="text-muted">
             {list.length} medicine{list.length > 1 ? "s" : ""} from {list.length > 1 ? "their" : "its"} labels, on one page.<span className="print:hidden"> Saved only in this browser.</span>
           </p>
         </div>
         <div className="no-print flex flex-wrap gap-2">
-          <button className="btn btn-primary" onClick={() => speak(v.speech + " Check with your pharmacist if anything is unclear.")}>🔊 Read my day</button>
+          <button className="btn btn-primary" onClick={() => speak(v.speech + " Check with your pharmacist if anything is unclear.")}><SpeakerIcon />Read my day</button>
           <button
             className="btn btn-ghost"
             onClick={() => {
@@ -300,10 +292,10 @@ function MyDay({ list, onChange }: { list: DayEntry[]; onChange: (l: DayEntry[])
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {SLOTS.map((s) => (
-          <div key={s} className={`rounded-xl border-2 p-3 ${v.bySlot[s].length ? "border-brand bg-brand-soft" : "border-dashed border-line text-muted [&_svg]:opacity-40"}`}>
+          <div key={s} className={`bin p-3 ${v.bySlot[s].length ? "bin-on" : "bin-off [&_svg]:opacity-40"}`}>
             <div className="flex items-center gap-2">
               <SlotIcon slot={s} className="h-8 w-8 text-ink" />
-              <p className="font-semibold">{SLOT_NAMES[s]}</p>
+              <p className="text-lg font-bold">{SLOT_NAMES[s]}</p>
             </div>
             {v.bySlot[s].length ? (
               <ul className="mt-2 space-y-1.5">
@@ -315,25 +307,25 @@ function MyDay({ list, onChange }: { list: DayEntry[]; onChange: (l: DayEntry[])
                 ))}
               </ul>
             ) : (
-              <p className="mt-2 text-sm text-muted">Nothing</p>
+              <p className="mt-2 text-muted">Nothing</p>
             )}
           </div>
         ))}
       </div>
       {v.asNeeded.length > 0 && (
-        <p className="mt-3 rounded-lg bg-paper px-3 py-2">
+        <p className="mt-3 border-l-4 border-ink bg-paper px-3 py-2">
           <strong>Only when needed:</strong> {v.asNeeded.map((e) => e.sentence.replace(/^Take /, "").replace(/\.$/, "") + ` (${e.name})`).join("; ")}
         </p>
       )}
       {v.busiest && v.busiest.count >= 3 && (
-        <p className="mt-3 text-sm text-warn">{v.busiest.count} medicines at the same time of day. Ask your pharmacist whether they can be taken together.</p>
+        <p className="mt-3 font-bold text-warn">{v.busiest.count} medicines at the same time of day. Ask your pharmacist whether they can be taken together.</p>
       )}
       <p className="mt-3 hidden text-sm print:block">From the medicine labels. Check with your pharmacist if anything is unclear.</p>
-      <ul className="no-print mt-4 flex flex-wrap gap-2 text-sm" aria-label="Medicines in my day">
+      <ul className="no-print mt-4 flex flex-wrap gap-2" aria-label="Medicines in my day">
         {list.map((e) => (
           <li key={e.id}>
-            <button className="btn btn-ghost !py-1" onClick={() => onChange(list.filter((x) => x.id !== e.id))} aria-label={`Remove ${e.name} from my day`}>
-              {e.name} ✕
+            <button className="btn btn-ghost" onClick={() => onChange(list.filter((x) => x.id !== e.id))} aria-label={`Remove ${e.name} from my day`}>
+              Remove {e.name}
             </button>
           </li>
         ))}
