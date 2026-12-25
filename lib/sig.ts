@@ -158,10 +158,20 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   // frequency
   const freqRules: [RegExp, (m: RegExpExecArray) => NonNullable<ParsedLabel["frequency"]>["value"], Slot[] | null][] = [
     [/EVERY OTHER DAY|\bQOD\b/, () => ({ perDay: null, everyOtherDay: true, label: "every other day" }), ["morning"]],
+    // named weekdays: "EVERY MONDAY AND THURSDAY" is twice a week, never once (unless the label says "except")
+    [/(?:\bON |EVERY )(?:MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY|SUNDAY)S?\b(?:,? (?:AND )?(?:MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY|SUNDAY)S?\b)+/, (m) => {
+      const days = [...new Set(m[0].match(/MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY|SUNDAY/g)!)].map((d) => d.charAt(0) + d.slice(1).toLowerCase());
+      const list = days.length > 2 ? `${days.slice(0, -1).join(", ")} and ${days[days.length - 1]}` : days.join(" and ");
+      return { perDay: null, perWeek: days.length, label: `${days.length === 2 ? "twice" : `${days.length} times`} a week, on ${list}` };
+    }, ["morning"]],
     [/ONCE (A|EVERY|PER) WEEK|\bWEEKLY\b|ONE TIME (A|PER|EACH) WEEK|EVERY (MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY|SUNDAY)/, () => {
       const day = /(?:ON |EVERY )(MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY|SUNDAY)S?\b/.exec(s);
       return { perDay: null, perWeek: 1, label: day ? `once a week, on ${day[1].charAt(0)}${day[1].slice(1).toLowerCase()}` : "once a week" };
     }, ["morning"]],
+    [/EVERY ([2-9]|TWO|THREE|FOUR|FIVE|SIX|SEVEN) DAYS\b/, (m) => {
+      const n = WORD_NUM[m[1]] ?? Number(m[1]);
+      return { perDay: null, label: `every ${n} days` };
+    }, null],
     [/EVERY (\d+) ?(?:(?:TO|-|OR) ?(\d+) ?)?HOURS?|\bQ(\d+)(?:-(\d+))?H\b/, (m) => {
       const h = Number(m[1] ?? m[3]);
       const hMax = m[2] ?? m[4] ? Number(m[2] ?? m[4]) : undefined;
@@ -338,7 +348,9 @@ export function dailyPlan(p: ParsedLabel): Plan {
   const fmtLo = (n: number) => (n === 0.5 && !MEASURED.has(unit) ? "½" : fmtN(n, unit));
   // "each eye", "both nostrils": the amount goes in each of two places, so say so and give both totals
   const pair = /(EACH|BOTH) (EYE|EAR|NOSTRIL)S?/.exec(p.route?.source ?? p.instruction ?? "");
-  const place = pair ? `in each ${pair[2].toLowerCase()}` : null;
+  // which eye or ear matters: "into left eye" must not become just "1 drop"
+  const side = /\b(LEFT|RIGHT|AFFECTED) (EYE|EAR)\b/.exec(p.route?.source ?? p.instruction ?? "");
+  const place = pair ? `in each ${pair[2].toLowerCase()}` : side ? `in the ${side[1].toLowerCase()} ${side[2].toLowerCase()}` : null;
   const doseText = a.min === a.max ? `${fmtN(a.min, unit)} ${UNIT_PL(unit, a.min)}` : `${fmtLo(a.min)} to ${fmtN(a.max, unit)} ${UNIT_PL(unit, a.max)}`;
   if (p.asNeeded) {
     const max = p.maxPerDay ? ` No more than ${p.maxPerDay.value}${p.maxUnit ? ` ${p.maxPerDay.value === 1 && p.maxUnit !== "mL" && p.maxUnit !== "mg" ? p.maxUnit.replace(/(es|s)$/, "") : p.maxUnit}` : ""} in 24 hours.` : "";
@@ -353,7 +365,7 @@ export function dailyPlan(p: ParsedLabel): Plan {
     return { ok: true, reasons, slots: p.slots?.value ?? [], sentence: `${cap(p.verb?.value ?? "take")} ${doseText}${place ? ` ${place}` : ""} ${f.label}.` };
   }
   const perDay = { min: a.min * f.perDay, max: a.max * f.perDay };
-  if (place) {
+  if (pair && place) {
     const verb = cap(p.verb?.value ?? "use");
     const tot = (n: number) => `${fmtN(n, unit)} ${UNIT_PL(unit, n)}`;
     const each = perDay.min === perDay.max ? tot(perDay.min) : `${fmtN(perDay.min, unit)} to ${tot(perDay.max)}`;
@@ -372,7 +384,7 @@ export function dailyPlan(p: ParsedLabel): Plan {
     reasons,
     perDay,
     slots: p.slots?.value,
-    sentence: (f.perDay === 1 ? `${cap(p.verb?.value ?? "take")} ${doseText}, ${f.label}.` : `${cap(p.verb?.value ?? "take")} ${doseText}, ${f.label}. That is ${totalText} a day.`) + asDirected(p),
+    sentence: (f.perDay === 1 ? `${cap(p.verb?.value ?? "take")} ${doseText}${place ? ` ${place}` : ""}, ${f.label}.` : `${cap(p.verb?.value ?? "take")} ${doseText}${place ? ` ${place}` : ""}, ${f.label}. That is ${totalText} a day.`) + asDirected(p),
   };
 }
 

@@ -144,7 +144,7 @@ describe("counting the day right", () => {
     expect(S("USE 2 SPRAYS IN EACH NOSTRIL ONCE DAILY")).toContain("4 sprays in all");
   });
   it("one ear is counted once", () => {
-    expect(S("INSTILL 2 DROPS INTO THE LEFT EAR THREE TIMES A DAY")).toBe("Instill 2 drops, 3 times a day. That is 6 drops a day.");
+    expect(S("INSTILL 2 DROPS INTO THE LEFT EAR THREE TIMES A DAY")).toBe("Instill 2 drops in the left ear, 3 times a day. That is 6 drops a day.");
   });
   it("every 72 hours is every 3 days, never 0 a day", () => {
     expect(S("APPLY 1 PATCH TO SKIN EVERY 72 HOURS")).toBe("Apply 1 patch every 72 hours (every 3 days).");
@@ -305,5 +305,21 @@ describe("daily limits, however the label words them", () => {
   });
   it("a do-not-exceed-the-dose sticker is not a limit", () => {
     expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH DAILY\nDO NOT EXCEED RECOMMENDED DOSE")).ok).toBe(true);
+  });
+});
+
+describe("named weekdays, every N days, and which eye", () => {
+  it("EVERY MONDAY AND THURSDAY is twice a week, not once", () => {
+    const p = parseLabel("TAKE 1 TABLET BY MOUTH EVERY MONDAY AND THURSDAY");
+    expect(p.frequency?.value).toMatchObject({ perDay: null, perWeek: 2 });
+    expect(dailyPlan(p).sentence).toBe("Take 1 tablet twice a week, on Monday and Thursday.");
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH ON MONDAY, WEDNESDAY AND FRIDAY")).sentence).toBe("Take 1 tablet 3 times a week, on Monday, Wednesday and Friday.");
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH EVERY SUNDAY")).sentence).toBe("Take 1 tablet once a week, on Sunday.");
+  });
+  it("every 3 days has no daily total", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH EVERY 3 DAYS")).sentence).toBe("Take 1 tablet every 3 days.");
+  });
+  it("keeps the left or right eye", () => {
+    expect(dailyPlan(parseLabel("PLACE 1 DROP INTO RIGHT EYE TWICE DAILY")).sentence).toBe("Place 1 drop in the right eye, 2 times a day. That is 2 drops a day.");
   });
 });
