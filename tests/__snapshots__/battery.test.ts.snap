@@ -1,7 +1,22 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`every wording in the battery reads as recorded 1`] = `
-"TAKE 1 TABLET BY MOUTH DAILY. DO NOT TAKE AT BEDTIME
+"TAKE 1 TABLET TWICE DAILY AT BEDTIME
+  -> REFUSED: The label's times of day don't match how often it says ("2 times a day, at bedtime"). ClearLabel won't pick one, so go over it with your pharmacist.
+TAKE 1 TABLET TWICE DAILY IN THE MORNING
+  -> REFUSED: The label's times of day don't match how often it says ("2 times a day, in the morning"). ClearLabel won't pick one, so go over it with your pharmacist.
+TAKE 1 TABLET ONCE DAILY AT BEDTIME AND IN THE MORNING
+  -> REFUSED: The label's times of day don't match how often it says ("once a day, at bedtime and in the morning"). ClearLabel won't pick one, so go over it with your pharmacist.
+TAKE 1 TABLET EVERY 12 HOURS AT 8 AM
+  -> Take 1 tablet, every 12 hours. That is 2 tablets a day.
+TAKE 1 TABLET BY MOUTH EVERY EVENING AT 6 PM
+  -> Take 1 tablet, once a day in the evening.
+TAKE 1 TABLET BY MOUTH 4 TIMES DAILY AT BEDTIME AND WITH MEALS
+  -> Take 1 tablet, 4 times a day. That is 4 tablets a day.
+     Food: with meals
+TAKE 2 TABLETS TWICE DAILY (4 TABLETS PER DAY)
+  -> Take 2 tablets, 2 times a day. That is 4 tablets a day.
+TAKE 1 TABLET BY MOUTH DAILY. DO NOT TAKE AT BEDTIME
   -> Take 1 tablet, once a day.
 TAKE 1 TABLET BY MOUTH DAILY. DO NOT TAKE WITH FOOD
   -> Take 1 tablet, once a day.

@@ -31,6 +31,8 @@ export interface ParsedLabel {
   maxUnread?: string;
   /** "1-2 TIMES DAILY": fine as needed (up to the larger), refused on a schedule */
   freqRange?: string;
+  /** "TWICE DAILY AT BEDTIME": a count and times of day that disagree; the card refuses */
+  timeConflict?: string;
   duration?: Field<string>;
   food?: Field<string>;
   drug?: Field<{ name: string; strength?: string }>;
@@ -271,6 +273,16 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
       break;
     }
   }
+  // a count that names only one time of day ("TWICE DAILY AT BEDTIME"), or once a day at two times of day
+  // ("ONCE DAILY AT BEDTIME AND IN THE MORNING"), contradicts itself: the card refuses instead of picking one
+  {
+    const MARKS: [string, RegExp][] = [["at bedtime", /\bAT BEDTIME\b|\bAT NIGHT\b|\bNIGHTLY\b|\bEVERY NIGHT\b|\bQ?HS\b/], ["in the morning", /\bIN THE MORNING\b|\bEVERY MORNING\b|\bQ ?AM\b/], ["in the evening", /\bIN THE EVENING\b|\bEVERY EVENING\b/], ["at noon", /\bAT NOON\b/]];
+    const named = MARKS.filter(([, re]) => re.test(s)).map(([w]) => w);
+    const pd = out.frequency?.value.perDay;
+    const paired = /\bAND\b[^.;]*\b(?:BEDTIME|NIGHT|MORNING|EVENING|NOON)\b|\b(?:BREAKFAST|LUNCH|DINNER|SUPPER|MEALS?)\b|\b\d{1,2}(?::\d\d)? ?(?:AM|PM)\b/.test(s);
+    if (pd && pd >= 2 && named.length === 1 && !paired) out.timeConflict = `${out.frequency!.value.label}, ${named[0]}`;
+    else if (pd === 1 && named.length >= 2 && !/\bOR\b/.test(s)) out.timeConflict = `once a day, ${named.join(" and ")}`;
+  }
   // a range of times a day ("1-2 TIMES DAILY", "ONCE OR TWICE DAILY") is not the larger number: as needed it is "up to",
   // on a schedule the card refuses rather than pick one
   {
@@ -494,6 +506,8 @@ export function dailyPlan(p: ParsedLabel): Plan {
   // "twice a week" with no days named: which days matters, so ask (a weekly rule must not turn it into once a week)
   if (/\b(?:TWICE|TWO TIMES|THREE TIMES|[2-7] ?(?:TIMES|X)) (?:(?:A |PER |EACH )?WEEK\b|WEEKLY\b)/.test(p.instruction ?? "") && !((p.frequency?.value.perWeek ?? 0) > 1))
     reasons.push("The label says how many times a week but not which days. Ask your pharmacist which days to take it.");
+  if (p.timeConflict && !p.asNeeded && !p.multiStep)
+    reasons.push(`The label's times of day don't match how often it says ("${p.timeConflict}"). ClearLabel won't pick one, so go over it with your pharmacist.`);
   if (p.freqRange && !p.asNeeded)
     reasons.push(`The label gives a range of times a day ("${p.freqRange.toLowerCase()}"). ClearLabel won't pick one, so ask your pharmacist how many times a day to take it.`);
   if (p.maxUnread)

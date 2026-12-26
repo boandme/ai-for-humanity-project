@@ -670,3 +670,12 @@ describe("what not to do never sets the schedule", () => {
     expect(d("DO NOT TAKE MORE THAN 1 TABLET IN 24 HOURS").plan.ok).toBe(true);
   });
 });
+
+describe("a count and times of day that disagree", () => {
+  it("'TWICE DAILY AT BEDTIME' and 'ONCE DAILY AT BEDTIME AND IN THE MORNING' are refused; matching ones are read", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET TWICE DAILY AT BEDTIME")).reasons.join(" ")).toMatch(/times of day don't match/);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET ONCE DAILY AT BEDTIME AND IN THE MORNING")).ok).toBe(false);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET TWICE DAILY, IN THE MORNING AND AT BEDTIME")).ok).toBe(true);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH EVERY EVENING AT 6 PM")).ok).toBe(true);
+  });
+});
