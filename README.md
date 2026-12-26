@@ -13,12 +13,12 @@ see all your medicines on one printable page.
 
 - **Reading:** Tesseract's LSTM OCR (tesseract.js) runs in the browser on an upscaled, high-contrast copy of the photo. The
   model files are served by the site itself; the photo is never uploaded. Every word has a confidence score.
-- **Understanding:** a tested parser finds the instruction block and extracts amount (halves and ranges), form, route,
+- **Understanding:** a tested parser finds the instruction block and extracts amount (halves, quarters, "one and one-half" and ranges), form, route,
   frequency (daily, BID, TID, QID, 2X DAILY, every N hours, every N days, bedtime, a clock time, meals, weekly and named
   weekdays), as-needed use and its daily limit in the usual wordings, duration, food and warnings, which eye or ear,
   keeping the exact label text for each field.
 - **Refusing to guess:** if the amount or frequency is missing, the label has more than one step or amount (split doses, a
-  first-day dose, a taper), it sets a limit the parser can't read, or a field reads below 75% confidence, it shows the label text
+  first-day dose, a taper, alternating doses), it says how many times a week but not which days, it sets a limit the parser can't read, or a field reads below 75% confidence, it shows the label text
   and asks you to check with your pharmacist instead of drawing a schedule.
 - **Drug name:** only the name is sent to NLM RxNorm (to correct misreadings) and MedlinePlus Connect (for an information link).
 
