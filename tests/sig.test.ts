@@ -482,3 +482,11 @@ describe("abbreviated weekdays and months", () => {
     expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH DAILY. AVOID SUN")).sentence).toBe("Take 1 tablet, once a day.");
   });
 });
+
+describe("an exception day", () => {
+  it("is refused with a reason that names it", () => {
+    const d = dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH EVERY DAY EXCEPT SUNDAY"));
+    expect(d.ok).toBe(false);
+    expect(d.reasons[0]).toContain('("except sunday")');
+  });
+});

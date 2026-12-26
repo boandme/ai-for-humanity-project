@@ -402,7 +402,9 @@ export function dailyPlan(p: ParsedLabel): Plan {
   if (!p.instruction) reasons.push("No dosing instruction found on the label.");
   if (!p.amount) reasons.push("The amount per dose wasn't found.");
   if (!p.frequency) reasons.push("How often to take it wasn't found.");
-  if (p.multiStep)
+  if (p.multiStep && /^EXCEPT$/.test(p.multiStep.source))
+    reasons.push(`The label leaves out some days ("${(/EXCEPT[^.,;]*/.exec(p.instruction ?? "")?.[0] ?? "except").toLowerCase()}"). ClearLabel won't turn that into a daily plan, so go over it with your pharmacist.`);
+  else if (p.multiStep)
     reasons.push(
       `The label has more than one step or amount ("${p.multiStep.source.toLowerCase()}"). ClearLabel won't fold that into one daily plan, so go over it with your pharmacist.`,
     );
