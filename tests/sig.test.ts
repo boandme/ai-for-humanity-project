@@ -398,3 +398,11 @@ describe("one and a half is said in words", () => {
     expect(dailyPlan(parseLabel("TAKE 7.5 ML BY MOUTH TWICE DAILY")).sentence).toBe("Take 7.5 mL, 2 times a day. That is 15 mL a day.");
   });
 });
+
+describe("combination products", () => {
+  it("keep both strengths and the whole name", () => {
+    expect(parseLabel("OXYCODONE-ACETAMINOPHEN 5-325 MG\nTAKE 1 TABLET BY MOUTH EVERY 6 HOURS AS NEEDED FOR PAIN").drug?.value).toEqual({ name: "OXYCODONE-ACETAMINOPHEN", strength: "5-325 MG" });
+    expect(parseLabel("HYDROCODONE/APAP 10/325 TAB\nTAKE 1 TABLET BY MOUTH EVERY 6 HOURS AS NEEDED").drug?.value).toEqual({ name: "HYDROCODONE/APAP", strength: "10/325" });
+    expect(parseLabel("SAMPLE PHARMACY\nDATE: 12/01/2026\nIBUPROFEN 600 MG TABLET\nTAKE 1 TABLET BY MOUTH DAILY").drug?.value).toEqual({ name: "IBUPROFEN", strength: "600 MG" });
+  });
+});
