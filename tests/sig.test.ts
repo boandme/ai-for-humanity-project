@@ -334,3 +334,41 @@ describe("meals named as the schedule", () => {
     expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH WITH BREAKFAST AND 1 TABLET WITH DINNER")).ok).toBe(false);
   });
 });
+
+describe("spacing notes and short route wording", () => {
+  it("twice a day 12 hours apart is twice a day, not a second step", () => {
+    const d = dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH TWICE A DAY 12 HOURS APART"));
+    expect(d.ok).toBe(true);
+    expect(d.perDay).toEqual({ min: 2, max: 2 });
+    expect(dailyPlan(parseLabel("TAKE 2 TABLETS ON DAY 1 THEN 1 TABLET DAILY")).ok).toBe(false);
+    expect(dailyPlan(parseLabel("DAY 1: TAKE 2 TABLETS. DAY 2-5: TAKE 1 TABLET DAILY")).ok).toBe(false);
+  });
+  it("under tongue without 'the' is still under the tongue", () => {
+    expect(parseLabel("PLACE 1 TABLET UNDER TONGUE DAILY").route?.value).toBe("under the tongue");
+  });
+});
+
+describe("mixed numbers, times a week, and short forms", () => {
+  it("one and one-half tablets is 1.5, never 1", () => {
+    for (const l of ["TAKE ONE AND ONE-HALF TABLETS BY MOUTH DAILY", "TAKE 1 AND 1/2 TABLETS BY MOUTH DAILY", "TAKE 1 1/2 TABLETS BY MOUTH DAILY", "TAKE ONE AND A HALF TABLETS BY MOUTH DAILY"])
+      expect(parseLabel(l).amount?.value, l).toEqual({ min: 1.5, max: 1.5 });
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET IN THE MORNING AND 1/2 TABLET AT BEDTIME")).ok).toBe(false);
+  });
+  it("twice weekly with no days is refused, not read as once a week", () => {
+    for (const l of ["TAKE 1 TABLET BY MOUTH TWICE WEEKLY", "TAKE 1 TABLET BY MOUTH 2 TIMES PER WEEK", "TAKE 1 TABLET BY MOUTH THREE TIMES A WEEK"])
+      expect(dailyPlan(parseLabel(l)).ok, l).toBe(false);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH TWICE A WEEK ON MONDAY AND THURSDAY")).ok).toBe(true);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH ONCE WEEKLY")).ok).toBe(true);
+  });
+  it("HS is bedtime, noon is midday, then stop ends the course", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH HS")).slots).toEqual(["bedtime"]);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH DAILY AT NOON")).slots).toEqual(["midday"]);
+    const p = parseLabel("TAKE 1 CAPSULE BY MOUTH TWICE DAILY FOR 7 DAYS THEN STOP");
+    expect(dailyPlan(p).ok).toBe(true);
+    expect(p.duration?.value).toBe("for 7 days");
+  });
+  it("x 14d is a duration; with breakfast is kept as the food line", () => {
+    expect(parseLabel("TAKE 1 TABLET BY MOUTH BID X 14D").duration?.value).toBe("for 14 days");
+    expect(parseLabel("TAKE 1 TABLET BY MOUTH DAILY WITH BREAKFAST").food?.value).toBe("with breakfast");
+  });
+});

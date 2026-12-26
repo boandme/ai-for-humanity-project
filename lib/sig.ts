@@ -64,7 +64,7 @@ const FORMS: [RegExp, string][] = [
 
 const ROUTES: [RegExp, string][] = [
   [/BY MOUTH|ORALLY|\bPO\b/, "by mouth"],
-  [/UNDER THE TONGUE|SUBLINGUAL(LY)?/, "under the tongue"],
+  [/UNDER (THE )?TONGUE|SUBLINGUAL(LY)?/, "under the tongue"],
   [/INTO (THE )?(AFFECTED |EACH |BOTH |LEFT |RIGHT )?EYES?/, "in the eye"],
   [/INTO (THE )?(AFFECTED |EACH |BOTH |LEFT |RIGHT )?EARS?/, "in the ear"],
   [/IN(TO)? EACH NOSTRIL|NASALLY|INTRANASAL/, "in the nose"],
@@ -113,6 +113,8 @@ function parseAmount(s: string): { min: number; max: number; source: string } | 
     }
     return WORD_NUM[x] ?? Number(x);
   };
+  // mixed numbers: "ONE AND ONE-HALF", "1 AND A HALF", "1 1/2" are 1.5, never 1
+  s = s.replace(/\b(\d+|ONE|TWO|THREE|FOUR) (?:AND (?:ONE[- ]HALF|A HALF|1\/2)|1\/2)\b/g, (_, n: string) => String((WORD_NUM[n] ?? Number(n)) + 0.5));
   s = s.replace(/\bONE[- ]HALF\b/g, "1/2");
   // the amount is the first number after the verb; a range counts only if it starts there
   // (in "1 tablet every 4 to 6 hours" the range is the hours, not the dose)
@@ -192,7 +194,7 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
     [/BREAKFAST AND (?:DINNER|SUPPER)/, () => ({ perDay: 2, label: "2 times a day, at breakfast and dinner" }), ["morning", "evening"]],
     [/(?:EVERY |IN THE |EACH )?MORNING AND (?:EVERY |IN THE |EACH )?(?:EVENING|NIGHT)/, () => ({ perDay: 2, label: "2 times a day, morning and evening" }), ["morning", "evening"]],
     [/(?:EVERY |IN THE |EACH )?MORNING AND (?:AT )?BEDTIME/, () => ({ perDay: 2, label: "2 times a day, morning and bedtime" }), ["morning", "bedtime"]],
-    [/AT BEDTIME|BEFORE BEDTIME|\bQHS\b|AT NIGHT|EVERY NIGHT|NIGHTLY/, () => ({ perDay: 1, label: "once a day at bedtime" }), ["bedtime"]],
+    [/AT BEDTIME|BEFORE BEDTIME|\bQ?HS\b|AT NIGHT|EVERY NIGHT|NIGHTLY/, () => ({ perDay: 1, label: "once a day at bedtime" }), ["bedtime"]],
     [/EVERY MORNING|IN THE MORNING|EACH MORNING|BEFORE BREAKFAST(?! AND| OR)/, () => ({ perDay: 1, label: "once a day in the morning" }), ["morning"]],
     [/EVERY EVENING|IN THE EVENING/, () => ({ perDay: 1, label: "once a day in the evening" }), ["evening"]],
     [/ONCE (A |PER |EACH )?DAY|ONCE DAILY|\bDAILY\b|EVERY DAY|\bQD\b|ONE TIME (A |PER |EACH )?DAY|1 TIME (A |PER )?DAY/, () => ({ perDay: 1, label: "once a day" }), null],
@@ -212,6 +214,7 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
         const h = clock ? (Number(clock[1]) % 12) + (clock[2].startsWith("P") ? 12 : 0) : null;
         if (/BEDTIME|AT NIGHT/.test(s)) sl = ["bedtime"];
         else if (/EVENING/.test(s)) sl = ["evening"];
+        else if (/\bAT NOON\b|\bMIDDAY\b|\b(?:AT|WITH) LUNCH\b/.test(s)) sl = ["midday"];
         else if (h !== null) sl = [h >= 21 || h < 4 ? "bedtime" : h >= 17 ? "evening" : h >= 11 ? "midday" : "morning"];
       }
       if (sl) out.slots = { value: sl, source: m[0], certainty: v.everyHours && v.everyHours < 6 ? 0.6 : 1 };
@@ -219,7 +222,7 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
     }
   }
   // a second amount or a second step ("1 tablet in the morning and 2 at bedtime", "3 on day 1, then 2 daily", a taper)
-  const multi = /\bTHEN\b|\bEXCEPT\b|\bON DAYS? \d|\bDAY \d+\b|\bTAPER|(?<!NOT )\bDECREASE|(?<!NOT )\bINCREASE|\b(?:AND|PLUS)\s+(?:\d+(?:\/\d+)?|ONE|TWO|THREE|FOUR|HALF)\s+(?:TABLETS?|TABS?|CAPSULES?|CAPS?|PUFFS?|DROPS?|ML|UNITS?|SPRAYS?)\b/.exec(s);
+  const multi = /\bTHEN\b(?! (?:STOP|DISCONTINUE)\b)|\bEXCEPT\b|\bON DAYS? \d|\bDAY \d+\b(?! HOURS?\b)|\bTAPER|(?<!NOT )\bDECREASE|(?<!NOT )\bINCREASE|(?<!\b(?:\d+|ONE|TWO|THREE|FOUR) )\b(?:AND|PLUS)\s+(?:\d+(?:\/\d+)?|ONE|TWO|THREE|FOUR|HALF)\s+(?:TABLETS?|TABS?|CAPSULES?|CAPS?|PUFFS?|DROPS?|ML|UNITS?|SPRAYS?)\b/.exec(s);
   if (multi) out.multiStep = { value: multi[0].toLowerCase(), source: multi[0], certainty: 1 };
   const prn = /\b(AS NEEDED|IF NEEDED|WHEN NEEDED|\bPRN\b)(?:\s+(?:FOR|TO)\s+([A-Z ]+?))?(?=[.,;]|\s*\(|\s+(?:DO NOT|NOT TO|MAX|UP TO|$)|$)/.exec(s);
   // the reason stops where the next instruction or warning starts ("for pain may cause drowsiness")
@@ -246,9 +249,9 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
     const lim = /\b(?:MAX(?:IMUM)?|EXCEED|NO MORE THAN|MORE THAN|UP TO)\b[^.;)]*/.exec(s);
     if (lim && !/EXCEED (?:THE )?(?:RECOMMENDED|PRESCRIBED) DOSE/.test(lim[0])) out.maxUnread = lim[0].trim();
   }
-  const dur = /FOR (\d+|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN|FOURTEEN) (DAYS?|WEEKS?)|\bX ?(\d+) (DAYS?|WEEKS?)|UNTIL (ALL )?(GONE|FINISHED)/.exec(s);
-  if (dur) out.duration = { value: dur[3] ? `for ${dur[3]} ${dur[4].toLowerCase()}` : dur[0].toLowerCase(), source: dur[0], certainty: 1 };
-  const food = /(?:BEFORE|AFTER) BREAKFAST,? (?:LUNCH,? )?AND (?:DINNER|SUPPER)|WITH (FOOD|MEALS?|A MEAL|MILK)|ON AN EMPTY STOMACH|BEFORE (MEALS|BREAKFAST|EATING)|AFTER (MEALS|EATING)|30 MINUTES BEFORE [A-Z ]+/.exec(s);
+  const dur = /FOR (\d+|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN|FOURTEEN) (DAYS?|WEEKS?)|\bX ?(\d+) ?(DAYS?|WEEKS?|D\b|WK\b)|UNTIL (ALL )?(GONE|FINISHED)/.exec(s);
+  if (dur) out.duration = { value: dur[3] ? `for ${dur[3]} ${dur[4] === "D" ? (dur[3] === "1" ? "day" : "days") : dur[4] === "WK" ? (dur[3] === "1" ? "week" : "weeks") : dur[4].toLowerCase()}` : dur[0].toLowerCase(), source: dur[0], certainty: 1 };
+  const food = /(?:BEFORE|AFTER) BREAKFAST,? (?:LUNCH,? )?AND (?:DINNER|SUPPER)|WITH (FOOD|MEALS?|A MEAL|MILK|BREAKFAST|LUNCH|DINNER|SUPPER)|ON AN EMPTY STOMACH|BEFORE (MEALS|BREAKFAST|EATING)|AFTER (MEALS|EATING)|30 MINUTES BEFORE [A-Z ]+/.exec(s);
   if (food) out.food = { value: food[0].toLowerCase(), source: food[0], certainty: 1 };
   return out;
 }
@@ -341,6 +344,9 @@ export function dailyPlan(p: ParsedLabel): Plan {
     reasons.push(`"${p.frequency.value.label} while awake" depends on your waking hours, so ClearLabel won't give a daily total. Ask your pharmacist how many times a day that is for you.`);
   if (p.frequency?.value.everyHoursMax && !p.asNeeded)
     reasons.push(`The label gives a range of hours between doses (${p.frequency.value.label}) without "as needed". Ask your pharmacist which to use.`);
+  // "twice a week" with no days named: which days matters, so ask (a weekly rule must not turn it into once a week)
+  if (/\b(?:TWICE|TWO TIMES|THREE TIMES|[2-7] ?(?:TIMES|X)) (?:(?:A |PER |EACH )?WEEK\b|WEEKLY\b)/.test(p.instruction ?? "") && !((p.frequency?.value.perWeek ?? 0) > 1))
+    reasons.push("The label says how many times a week but not which days. Ask your pharmacist which days to take it.");
   if (p.maxUnread)
     reasons.push(`The label sets a limit ClearLabel couldn't read ("${p.maxUnread.toLowerCase()}"). Go over it with your pharmacist rather than rely on this card.`);
   if (reasons.length) return { ok: false, reasons };
