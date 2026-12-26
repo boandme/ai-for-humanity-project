@@ -39,7 +39,7 @@ export interface ParsedLabel {
 }
 
 const WORD_NUM: Record<string, number> = {
-  ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5, SIX: 6, SEVEN: 7, EIGHT: 8, NINE: 9, TEN: 10, HALF: 0.5, "ONE-HALF": 0.5, "ONE HALF": 0.5,
+  ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5, SIX: 6, SEVEN: 7, EIGHT: 8, NINE: 9, TEN: 10, TWELVE: 12, HALF: 0.5, "ONE-HALF": 0.5, "ONE HALF": 0.5, "ONE-QUARTER": 0.25, "ONE QUARTER": 0.25, QUARTER: 0.25, "THREE-QUARTERS": 0.75, "THREE QUARTERS": 0.75,
 };
 
 const FORMS: [RegExp, string][] = [
@@ -105,7 +105,7 @@ export function cleanOcr(text: string): { text: string; fixes: string[] } {
 }
 
 function parseAmount(s: string): { min: number; max: number; source: string } | null {
-  const num = "(\\d+\\/\\d+|\\d+(?:\\.\\d+)?|ONE-HALF|ONE HALF|HALF|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN)";
+  const num = "(\\d+\\/\\d+|\\d+(?:\\.\\d+)?|ONE-HALF|ONE HALF|HALF|ONE-QUARTER|ONE QUARTER|THREE-QUARTERS|THREE QUARTERS|QUARTER|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN)";
   const toN = (x: string) => {
     if (/^\d+\/\d+$/.test(x)) {
       const [a, b] = x.split("/").map(Number);
@@ -174,9 +174,10 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
       const n = WORD_NUM[m[1]] ?? Number(m[1]);
       return { perDay: null, label: `every ${n} days` };
     }, null],
-    [/EVERY (\d+) ?(?:(?:TO|-|OR) ?(\d+) ?)?HOURS?|\bQ(\d+)(?:-(\d+))?H\b/, (m) => {
-      const h = Number(m[1] ?? m[3]);
-      const hMax = m[2] ?? m[4] ? Number(m[2] ?? m[4]) : undefined;
+    [/EVERY (\d+|TWO|THREE|FOUR|FIVE|SIX|EIGHT|TWELVE) ?(?:(?:TO|-|OR) ?(\d+|THREE|FOUR|FIVE|SIX|EIGHT|TWELVE) ?)?HOURS?|\bQ(\d+)(?:-(\d+))?H\b/, (m) => {
+      const n = (x: string) => WORD_NUM[x] ?? Number(x);
+      const h = n(m[1] ?? m[3]);
+      const hMax = m[2] ?? m[4] ? n(m[2] ?? m[4]) : undefined;
       // more than a day apart: no daily total (24/72 would round to 0 tablets a day)
       if (h > 24) return { perDay: null, everyHours: h, label: h % 24 === 0 ? `every ${h} hours (every ${h / 24} days)` : `every ${h} hours` };
       return hMax && hMax > h
@@ -224,6 +225,18 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   // a second amount or a second step ("1 tablet in the morning and 2 at bedtime", "3 on day 1, then 2 daily", a taper)
   const multi = /\bTHEN\b(?! (?:STOP|DISCONTINUE)\b)|\bEXCEPT\b|\bON DAYS? \d|\bDAY \d+\b(?! HOURS?\b)|\bTAPER|(?<!NOT )\bDECREASE|(?<!NOT )\bINCREASE|(?<!\b(?:\d+|ONE|TWO|THREE|FOUR) )\b(?:AND|PLUS)\s+(?:\d+(?:\/\d+)?|ONE|TWO|THREE|FOUR|HALF)\s+(?:TABLETS?|TABS?|CAPSULES?|CAPS?|PUFFS?|DROPS?|ML|UNITS?|SPRAYS?)\b/.exec(s);
   if (multi) out.multiStep = { value: multi[0].toLowerCase(), source: multi[0], certainty: 1 };
+  else {
+    // a second dose amount later in the instruction ("ALTERNATING WITH 2 TABLETS", "DAILY, 2 TABLETS ON SUNDAY") is a second step;
+    // limits ("MAX 6 TABLETS", "NOT TO EXCEED 4 TABLETS"), quantities and amounts in brackets are not
+    const AMT = /\b(?:\d+(?:\.\d+)?|\d+\/\d+|ONE|TWO|THREE|FOUR|HALF)\s+(?:TABLETS?|TABS?|CAPSULES?|CAPS?|PUFFS?|DROPS?|ML|UNITS?|SPRAYS?|TEASPOONS?|TSP)\b/g;
+    const hits = [...s.matchAll(AMT)].filter((m) => {
+      const before = s.slice(Math.max(0, m.index! - 30), m.index!);
+      return !/(MAX(?:IMUM)?|EXCEED|MORE THAN|UP TO|LIMIT|QTY|QUANTITY|DISPENSE|#)[^.;]*$/.test(before) && !/\([^)]*$/.test(before) && !/^\s*(?:IN|PER|A|EVERY)\s+(?:24|DAY)/.test(s.slice(m.index! + m[0].length));
+    });
+    const alt = /\bALTERNAT(?:E|ING)\b/.exec(s);
+    if (alt) out.multiStep = { value: alt[0].toLowerCase(), source: alt[0], certainty: 1 };
+    else if (hits.length > 1) out.multiStep = { value: hits[1][0].toLowerCase(), source: hits[1][0], certainty: 1 };
+  }
   const prn = /\b(AS NEEDED|IF NEEDED|WHEN NEEDED|\bPRN\b)(?:\s+(?:FOR|TO)\s+([A-Z ]+?))?(?=[.,;]|\s*\(|\s+(?:DO NOT|NOT TO|MAX|UP TO|$)|$)/.exec(s);
   // the reason stops where the next instruction or warning starts ("for pain may cause drowsiness")
   const reason = prn?.[2]?.split(/\s+(?:MAY|DO|AVOID|TAKE|WITH|SHAKE|KEEP|REFRIGERATE|NOT|CAUTION)\b/)[0].trim().toLowerCase();
@@ -328,7 +341,7 @@ export interface Plan {
 /** units measured out rather than counted: no plural, no "half a" */
 export const MEASURED = new Set(["mL", "mg", "mcg", "g"]);
 const UNIT_PL = (u: string, n: number) => (n <= 1 || MEASURED.has(u) ? u : u === "suppository" ? "suppositories" : `${u}s`);
-const fmtN = (n: number, unit?: string) => (n === 0.5 && !MEASURED.has(unit ?? "") && unit !== "unit" ? "half a" : String(n));
+const fmtN = (n: number, unit?: string) => (MEASURED.has(unit ?? "") || unit === "unit" ? String(n) : n === 0.5 ? "half a" : n === 0.25 ? "a quarter of a" : n === 0.75 ? "three quarters of a" : n > 1 && n % 1 === 0.5 ? `${Math.floor(n)} and a half` : String(n));
 
 /** Turn a parsed label into a daily plan, or explain why it won't (never guesses). */
 export function dailyPlan(p: ParsedLabel): Plan {
@@ -353,7 +366,7 @@ export function dailyPlan(p: ParsedLabel): Plan {
   const a = p.amount!.value;
   const f = p.frequency!.value;
   const unit = p.form?.value ?? "dose";
-  const fmtLo = (n: number) => (n === 0.5 && !MEASURED.has(unit) ? "½" : fmtN(n, unit));
+  const fmtLo = (n: number) => (n === 0.5 && !MEASURED.has(unit) ? "½" : n === 0.25 && !MEASURED.has(unit) ? "¼" : fmtN(n, unit));
   // "each eye", "both nostrils": the amount goes in each of two places, so say so and give both totals
   const pair = /(EACH|BOTH) (EYE|EAR|NOSTRIL)S?/.exec(p.route?.source ?? p.instruction ?? "");
   // which eye or ear matters: "into left eye" must not become just "1 drop"

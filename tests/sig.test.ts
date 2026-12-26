@@ -372,3 +372,29 @@ describe("mixed numbers, times a week, and short forms", () => {
     expect(parseLabel("TAKE 1 TABLET BY MOUTH DAILY WITH BREAKFAST").food?.value).toBe("with breakfast");
   });
 });
+
+describe("a second amount, quarters and spelled-out hours", () => {
+  it("alternating doses and a second amount after a comma are refused", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH DAILY ALTERNATING WITH 2 TABLETS DAILY")).ok).toBe(false);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH DAILY, 2 TABLETS ON SUNDAY")).ok).toBe(false);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH EVERY 6 HOURS AS NEEDED. MAX 4 TABLETS PER DAY")).ok).toBe(true);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH EVERY 4 HOURS AS NEEDED, NOT TO EXCEED 5 TABLETS IN 24 HOURS")).ok).toBe(true);
+    expect(dailyPlan(parseLabel("TAKE 500 MG (1 TABLET) BY MOUTH TWICE DAILY")).ok).toBe(true);
+  });
+  it("quarter tablets are read and said as quarters", () => {
+    expect(dailyPlan(parseLabel("TAKE ONE-QUARTER TABLET BY MOUTH DAILY")).sentence).toBe("Take a quarter of a tablet, once a day.");
+    expect(dailyPlan(parseLabel("TAKE 3/4 TABLET BY MOUTH DAILY")).sentence).toBe("Take three quarters of a tablet, once a day.");
+  });
+  it("every six hours spelled out is every 6 hours", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH EVERY SIX HOURS")).perDay).toEqual({ min: 4, max: 4 });
+    expect(dailyPlan(parseLabel("TAKE TWO TABLETS BY MOUTH EVERY FOUR HOURS AS NEEDED")).sentence).toBe("Take 2 tablets every 4 hours only when needed.");
+  });
+});
+
+describe("one and a half is said in words", () => {
+  it("1.5 tablets reads as 1 and a half tablets", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 1/2 TABLETS BY MOUTH DAILY")).sentence).toBe("Take 1 and a half tablets, once a day.");
+    expect(dailyPlan(parseLabel("TAKE 3/4 TABLET BY MOUTH TWICE DAILY")).sentence).toBe("Take three quarters of a tablet, 2 times a day. That is 1 and a half tablets a day.");
+    expect(dailyPlan(parseLabel("TAKE 7.5 ML BY MOUTH TWICE DAILY")).sentence).toBe("Take 7.5 mL, 2 times a day. That is 15 mL a day.");
+  });
+});

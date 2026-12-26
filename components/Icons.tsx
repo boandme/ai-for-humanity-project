@@ -69,7 +69,11 @@ export function DoseIcon({ form, fraction = 1, className = "h-9 w-9" }: { form: 
     );
   return (
     <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
-      {half ? (
+      {half && fraction <= 0.3 ? (
+        <path d="M20 20V6A14 14 0 0 0 6 20z" fill="#fff" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+      ) : half && fraction >= 0.7 ? (
+        <path d="M20 20V6A14 14 0 1 0 34 20z" fill="#fff" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+      ) : half ? (
         <path d="M20 6a14 14 0 0 0 0 28z" fill="#fff" stroke="currentColor" strokeWidth="2" />
       ) : (
         <>
