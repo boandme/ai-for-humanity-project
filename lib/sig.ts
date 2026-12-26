@@ -141,12 +141,17 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   // eye and ear abbreviations on drop labels (OU both eyes, OD right, OS left; AU, AD, AS for ears) and "nares";
   // only next to drops, because OD can mean "once daily" elsewhere and AS is an English word
   const drops = /\b(?:DROPS?|GTTS?)\b/.test(instr);
-  const s = (drops
+  let s0 = (drops
     ? instr
         .replace(/\bOU\b/g, "IN BOTH EYES").replace(/\bOD\b/g, "IN THE RIGHT EYE").replace(/\bOS\b/g, "IN THE LEFT EYE")
         .replace(/\bAU\b/g, "IN BOTH EARS").replace(/\bAD\b/g, "IN THE RIGHT EAR")
         .replace(/\bAS\b(?=\s+(?:BID|TID|QID|QHS|QD|DAILY|ONCE|TWICE|EVERY|\d))/g, "IN THE LEFT EAR")
     : instr).replace(/\bEACH NARES?\b|\bBOTH NARES\b/g, "EACH NOSTRIL").replace(/\b(?:INTO|IN) (?:THE )?(?:AFFECTED )?EAR\(S\)/g, "IN THE AFFECTED EAR");
+  // weekday abbreviations in a list ("ON MON, WED, FRI"); only when two or more appear, since SUN alone can be sunlight
+  const DAYS: Record<string, string> = { MON: "MONDAY", TUE: "TUESDAY", TUES: "TUESDAY", WED: "WEDNESDAY", THU: "THURSDAY", THUR: "THURSDAY", THURS: "THURSDAY", FRI: "FRIDAY", SAT: "SATURDAY", SUN: "SUNDAY" };
+  const dayRe = /\b(MON|TUES?|WED|THU(?:RS?)?|FRI|SAT|SUN)\b(?!-)/g;
+  if ((s0.match(dayRe) ?? []).length >= 2) s0 = s0.replace(dayRe, (d) => DAYS[d]);
+  const s = s0;
   const out: ReturnType<typeof parseInstruction> = {};
   const verb = /\b(TAKE|INHALE|INSTILL|APPLY|USE|CHEW|DISSOLVE|PLACE|INSERT|INJECT|SPRAY|SWISH|DRINK|GIVE)\b/.exec(s);
   if (verb) out.verb = { value: verb[1].toLowerCase(), source: verb[0], certainty: 1 };
@@ -298,7 +303,7 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
     const lim = /\b(?:MAX(?:IMUM)?|EXCEED|NO MORE THAN|MORE THAN|UP TO)\b[^.;)]*/.exec(s);
     if (lim && !/EXCEED (?:THE )?(?:RECOMMENDED|PRESCRIBED) DOSE/.test(lim[0])) out.maxUnread = lim[0].trim();
   }
-  const dur = /FOR (\d+|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN|FOURTEEN) (DAYS?|WEEKS?)|\bX ?(\d+) ?(DAYS?|WEEKS?|D\b|WK\b)|UNTIL (ALL )?(GONE|FINISHED)/.exec(s);
+  const dur = /FOR (\d+|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN|FOURTEEN) (DAYS?|WEEKS?|MONTHS?)|\bX ?(\d+) ?(DAYS?|WEEKS?|MONTHS?|D\b|WK\b)|UNTIL (ALL )?(GONE|FINISHED)/.exec(s);
   if (dur) out.duration = { value: dur[3] ? `for ${dur[3]} ${dur[4] === "D" ? (dur[3] === "1" ? "day" : "days") : dur[4] === "WK" ? (dur[3] === "1" ? "week" : "weeks") : dur[4].toLowerCase()}` : dur[0].toLowerCase(), source: dur[0], certainty: 1 };
   const food = /(?:BEFORE|AFTER|WITH) BREAKFAST,? (?:LUNCH,? )?AND (?:DINNER|SUPPER)|WITH (FOOD|MEALS?|A MEAL|MILK|BREAKFAST|LUNCH|DINNER|SUPPER)|ON AN EMPTY STOMACH|BEFORE (MEALS|BREAKFAST|EATING)|AFTER (MEALS|EATING)|30 MINUTES BEFORE [A-Z ]+/.exec(s);
   if (food) out.food = { value: food[0].toLowerCase(), source: food[0], certainty: 1 };

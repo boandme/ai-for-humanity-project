@@ -474,3 +474,11 @@ describe("HRS and spaced Q-hours", () => {
     expect(dailyPlan(parseLabel("TAKE 1 TABLET EVERY 6 HOURS AS NEEDED. NOT TO EXCEED 4 TABLETS IN 24 HRS")).sentence).toContain("No more than 4 tablets in 24 hours");
   });
 });
+
+describe("abbreviated weekdays and months", () => {
+  it("MON, WED, FRI are the named days; 'for 3 months' is a duration; sun alone is not Sunday", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH 3 TIMES WEEKLY ON MON, WED, FRI")).sentence).toBe("Take 1 tablet 3 times a week, on Monday, Wednesday and Friday.");
+    expect(parseLabel("TAKE 1 TABLET BY MOUTH DAILY FOR 3 MONTHS").duration?.value).toBe("for 3 months");
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH DAILY. AVOID SUN")).sentence).toBe("Take 1 tablet, once a day.");
+  });
+});
