@@ -82,7 +82,9 @@ const ROUTES: [RegExp, string][] = [
   [/IN(TO)? EACH NOSTRIL|NASALLY|INTRANASAL/, "in the nose"],
   [/BY INHALATION|INHALED|INHALE/, "inhaled"],
   [/TOPICALLY|TO (THE )?(AFFECTED )?(AREA|SKIN)|ON THE SKIN/, "on the skin"],
-  [/SUBCUTANEOUS(LY)?|UNDER THE SKIN/, "injected under the skin"],
+  [/SUBCUTANEOUS(LY)?|UNDER THE SKIN|(?<=\bINJECT\b[^.;]*)\b(?:SUBQ|SUB-Q|SQ|SC)\b/, "injected under the skin"],
+  [/INTRAMUSCULAR(?:LY)?|(?<=\bINJECT\b[^.;]*)\bIM\b/, "injected into a muscle"],
+  [/\b(?:VIA|PER|BY|THROUGH)(?: THE)? (?:G-?|J-?|PEG |FEEDING |NG )?TUBE\b/, "through the feeding tube"],
   [/RECTALLY/, "rectally"],
   [/VAGINALLY/, "vaginally"],
 ];

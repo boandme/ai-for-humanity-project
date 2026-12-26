@@ -787,4 +787,11 @@ describe("a count and times of day that disagree", () => {
     expect(parseLabel("TAKE 2 3/4 TABLETS BY MOUTH DAILY").amount?.value).toEqual({ min: 2.75, max: 2.75 });
     expect(dailyPlan(parseLabel("TAKE 1 1/4 TABLETS BY MOUTH DAILY")).sentence).toBe("Take 1 and a quarter tablets, once a day.");
   });
+
+  it("names the feeding tube, a muscle injection and SC/SQ injections as the route", () => {
+    expect(parseLabel("GIVE 10 ML VIA G-TUBE TWICE DAILY").route?.value).toBe("through the feeding tube");
+    expect(parseLabel("INJECT 1 ML IM ONCE WEEKLY").route?.value).toBe("injected into a muscle");
+    expect(parseLabel("INJECT 10 UNITS SQ DAILY").route?.value).toBe("injected under the skin");
+    expect(parseLabel("TAKE 1 TABLET BY MOUTH DAILY").route?.value).toBe("by mouth");
+  });
 });
