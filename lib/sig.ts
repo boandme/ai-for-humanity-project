@@ -52,7 +52,11 @@ const FORMS: [RegExp, string][] = [
   [/\bML\b|MILLILITERS?/, "mL"],
   [/\bMG\b|MILLIGRAMS?/, "mg"],
   [/\bMCG\b|MICROGRAMS?/, "mcg"],
-  [/\bGRAMS?\b/, "g"],
+  [/\bGRAMS?\b|(?<=\d ?)G\b/, "g"],
+  [/SOFTGELS?|SOFT ?GELS?/, "softgel"],
+  [/CAPLETS?/, "caplet"],
+  [/CAPFULS?/, "capful"],
+  [/TROCHES?/, "troche"],
   [/SUPPOSITOR(Y|IES)/, "suppository"],
   [/PACKETS?|SACHETS?/, "packet"],
   [/LOZENGES?/, "lozenge"],
@@ -277,7 +281,10 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
       out.frequency = { ...out.frequency, value: { ...out.frequency.value, label: `once a day at ${times[0]}` } };
   }
   // a second amount or a second step ("1 tablet in the morning and 2 at bedtime", "3 on day 1, then 2 daily", a taper)
-  const multi = /\bTHEN\b(?! (?:STOP|DISCONTINUE)\b)|\bAND (?:AS|IF|WHEN) NEEDED\b|\b(?:EXTRA|ADDITIONAL|ANOTHER) (?:TABLETS?|CAPSULES?|DOSES?|PUFFS?)\b|\bEXCEPT\b|\bON DAYS? \d|\bDAY \d+\b(?! HOURS?\b)|\bTAPER|(?<!NOT )\bDECREASE|(?<!NOT )\bINCREASE|(?<!\b(?:\d+|ONE|TWO|THREE|FOUR) )\b(?:AND|PLUS)\s+(?:\d+(?:\/\d+)?|ONE|TWO|THREE|FOUR|HALF)\s+(?:TABLETS?|TABS?|CAPSULES?|CAPS?|PUFFS?|DROPS?|ML|UNITS?|SPRAYS?)\b/.exec(s);
+  const multi = /\bTHEN\b(?! (?:STOP|DISCONTINUE)\b)|\bAND (?:AS|IF|WHEN) NEEDED\b|\b(?:EXTRA|ADDITIONAL|ANOTHER) (?:TABLETS?|CAPSULES?|DOSES?|PUFFS?)\b|\bEXCEPT\b|\bWEEKDAYS\b|\bWEEKENDS?\b|\b(?:MONDAY|MON) ?(?:THROUGH|THRU|TO|-) ?(?:FRIDAY|FRI)\b|\bON DAYS? \d|\bDAY \d+\b(?! HOURS?\b)|\bTAPER|(?<!NOT )\bDECREASE|(?<!NOT )\bINCREASE|(?<!\b(?:\d+|ONE|TWO|THREE|FOUR) )\b(?:AND|PLUS)\s+(?:\d+(?:\/\d+)?|ONE|TWO|THREE|FOUR|HALF)\s+(?:TABLETS?|TABS?|CAPSULES?|CAPS?|PUFFS?|DROPS?|ML|UNITS?|SPRAYS?)\b/.exec(s);
+  // named days plus more than one dose a day ("TWICE DAILY ON SATURDAY AND SUNDAY") is not "twice a week"
+  const dayCount = out.frequency?.value.perWeek && /(?:TWICE|\b(?:[2-9]|TWO|THREE|FOUR) TIMES) (?:A |PER |EACH )?(?:DAY|DAILY)|\b(?:BID|TID|QID)\b|EVERY \d+ (?:HOURS?|HRS?)/.exec(s);
+  if (dayCount && !multi) out.multiStep = { value: `${dayCount[0].toLowerCase()} on ${out.frequency!.value.label.replace(/^.*?, on /, "")}`, source: "DAYCOUNT", certainty: 1 };
   if (multi) out.multiStep = { value: multi[0].toLowerCase(), source: multi[0], certainty: 1 };
   else {
     // a second dose amount later in the instruction ("ALTERNATING WITH 2 TABLETS", "DAILY, 2 TABLETS ON SUNDAY") is a second step;
@@ -432,8 +439,10 @@ export function dailyPlan(p: ParsedLabel): Plan {
   if (!p.instruction) reasons.push("No dosing instruction found on the label.");
   if (!p.amount) reasons.push("The amount per dose wasn't found.");
   if (!p.frequency) reasons.push("How often to take it wasn't found.");
-  if (p.multiStep && /^EXCEPT$/.test(p.multiStep.source))
-    reasons.push(`The label leaves out some days ("${(/EXCEPT[^.,;]*/.exec(p.instruction ?? "")?.[0] ?? "except").toLowerCase()}"). ClearLabel won't turn that into a daily plan, so go over it with your pharmacist.`);
+  if (p.multiStep && /^(?:EXCEPT|WEEKDAYS|WEEKENDS?|MON|MONDAY)\b/.test(p.multiStep.source))
+    reasons.push(`The label leaves out some days ("${(/^EXCEPT$/.test(p.multiStep.source) ? /EXCEPT[^.,;]*/.exec(p.instruction ?? "")?.[0] ?? "except" : p.multiStep.source).toLowerCase()}"). ClearLabel won't turn that into a daily plan, so go over it with your pharmacist.`);
+  else if (p.multiStep?.source === "DAYCOUNT")
+    reasons.push(`The label gives a number of times a day and also names days ("${p.multiStep.value}"). ClearLabel won't turn that into a plan, so go over it with your pharmacist.`);
   else if (p.multiStep)
     reasons.push(
       `The label has more than one step or amount ("${p.multiStep.source.toLowerCase()}"). ClearLabel won't fold that into one daily plan, so go over it with your pharmacist.`,

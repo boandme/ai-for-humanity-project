@@ -1,7 +1,31 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`every wording in the battery reads as recorded 1`] = `
-"TAKE 1 TABLET BY MOUTH EVERY MORNING ON AN EMPTY STOMACH 30-60 MINUTES BEFORE BREAKFAST
+"TAKE 17 G BY MOUTH DAILY MIXED IN 8 OZ OF WATER
+  -> Take 17 g, once a day.
+TAKE 2 SOFTGELS BY MOUTH DAILY
+  -> Take 2 softgels, once a day.
+TAKE 1 CAPLET BY MOUTH EVERY 6 HOURS AS NEEDED
+  -> Take 1 caplet every 6 hours only when needed.
+TAKE 1 CAPFUL BY MOUTH DAILY
+  -> Take 1 capful, once a day.
+TAKE 1 TABLET BY MOUTH TWICE DAILY ON SATURDAY AND SUNDAY
+  -> REFUSED: The label gives a number of times a day and also names days ("twice daily on Saturday and Sunday"). ClearLabel won't turn that into a plan, so go over it with your pharmacist.
+TAKE 1 TABLET BY MOUTH DAILY ON WEEKDAYS
+  -> REFUSED: The label leaves out some days ("weekdays"). ClearLabel won't turn that into a daily plan, so go over it with your pharmacist.
+TAKE 1 TABLET BY MOUTH DAILY MONDAY THROUGH FRIDAY
+  -> REFUSED: The label leaves out some days ("monday through friday"). ClearLabel won't turn that into a daily plan, so go over it with your pharmacist.
+TAKE 1 TABLET BY MOUTH ON MONDAY, WEDNESDAY AND FRIDAY
+  -> Take 1 tablet 3 times a week, on Monday, Wednesday and Friday.
+INJECT 40 MG SUBCUTANEOUSLY EVERY 14 DAYS
+  -> REFUSED: How often to take it wasn't found.
+APPLY 1 PATCH TO SKIN ONCE WEEKLY. CHANGE PATCH EVERY 7 DAYS
+  -> Apply 1 patch once a week.
+DISSOLVE 1 TROCHE IN MOUTH 5 TIMES DAILY FOR 14 DAYS
+  -> REFUSED: How often to take it wasn't found.
+SPRAY 1 TIME IN EACH NOSTRIL DAILY
+  -> Spray 1 dose in each nostril, once a day. That is 1 dose a day in each nostril, 2 doses in all.
+TAKE 1 TABLET BY MOUTH EVERY MORNING ON AN EMPTY STOMACH 30-60 MINUTES BEFORE BREAKFAST
   -> Take 1 tablet, once a day in the morning.
      Food: on an empty stomach, 30 to 60 minutes before breakfast
 TAKE 1 CAPSULE BY MOUTH DAILY 30 MINUTES AFTER THE SAME MEAL EACH DAY

@@ -565,3 +565,19 @@ describe("sticker lines kept in the label's words", () => {
     expect(parseLabel("DOXYCYCLINE 100 MG CAP\nTAKE 1 CAPSULE BY MOUTH TWICE DAILY\nQTY: 20\nTAKE WITH PLENTY OF WATER").food?.value).toBe("with plenty of water");
   });
 });
+
+describe("grams, named days with a daily count, weekdays", () => {
+  it("17 G is 17 g, never 17 doses", () => {
+    expect(dailyPlan(parseLabel("TAKE 17 G BY MOUTH DAILY MIXED IN 8 OZ OF WATER")).sentence).toBe("Take 17 g, once a day.");
+  });
+  it("twice daily on named days is refused, not read as twice a week", () => {
+    const d = dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH TWICE DAILY ON SATURDAY AND SUNDAY"));
+    expect(d.ok).toBe(false);
+    expect(d.reasons.join(" ")).toMatch(/twice daily on Saturday and Sunday/);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH ON MONDAY AND THURSDAY")).sentence).toBe("Take 1 tablet twice a week, on Monday and Thursday.");
+  });
+  it("weekdays only is refused as leaving out days", () => {
+    for (const l of ["TAKE 1 TABLET BY MOUTH DAILY ON WEEKDAYS", "TAKE 1 TABLET BY MOUTH DAILY MONDAY THROUGH FRIDAY", "TAKE 1 TAB PO QD MON-FRI"])
+      expect(dailyPlan(parseLabel(l)).reasons.join(" ")).toMatch(/leaves out some days/);
+  });
+});
