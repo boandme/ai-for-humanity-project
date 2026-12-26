@@ -37,9 +37,14 @@ export default function How() {
       </ul>
       <h2 className="mt-8 border-t-2 border-ink pt-3 text-2xl font-bold">5. Testing</h2>
       <p className="mt-2">
-        71 automated tests cover common phrasings (once daily, BID, three times a day, every 6 and 8 hours, at bedtime, at a clock time, sticker lines skipped, OCR slips inside words such as sticker lines skipped, half tabletsldquo;TW1CEsticker lines skipped, half tabletsrdquo;, 2X DAILY, doses in mg, half tablets, mL, weekly,
-        dose ranges kept apart from hour ranges, as-needed with a daily limit in any of its wordings (or a refusal when the limit can’t be read), PRN without &ldquo;for&rdquo;, food), the multi-line labels and OCR noise, the &ldquo;4 tablets a day&rdquo; example, refusals, split doses, loading doses, tapers, each-eye totals, doses days apart, medicines on named weekdays, which eye or ear, and weekly medicines kept out of the daily boxes. The four
-        fictional sample labels were read end to end by the same OCR model.
+        120 automated tests, including a battery of 198 label wordings of the kinds pharmacies print, kept as a snapshot: any change to what a card says,
+        or to its Food line, shows up for review. They cover common phrasings and pharmacy shorthand (BID, B.I.D., QAM, HS, every 6 and
+        8 hours, clock times, named meals and weekdays), amounts written many ways (&ldquo;one and one-half&rdquo;, &ldquo;1-1/2&rdquo;, a
+        quarter tablet, &ldquo;.5 mL&rdquo;, &ldquo;1,000 mg&rdquo;, &ldquo;2.5MG&rdquo;, cc and teaspoons), OCR slips inside words
+        (&ldquo;TW1CE&rdquo;, &ldquo;DA1LY&rdquo;), dose ranges kept apart from hour ranges, as-needed medicines with a daily limit in any of
+        its wordings, which eye, ear or nostril, food and water rules, and warning lines that must never change the schedule. They also
+        cover the refusals: split doses, first-day doses, tapers, exception days, a range of times a day, a schedule plus extra doses,
+        and limits that can&rsquo;t be read. The four fictional sample labels were read end to end by the same OCR model.
       </p>
       <h2 className="mt-8 border-t-2 border-ink pt-3 text-2xl font-bold">Limits</h2>
       <ul className="mt-2 list-disc space-y-1.5 pl-6">
