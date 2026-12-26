@@ -446,3 +446,11 @@ describe("hyphenated mixed numbers and 'a tablet'", () => {
     expect(dailyPlan(parseLabel("APPLY A THIN LAYER TO AFFECTED AREA TWICE DAILY")).ok).toBe(false);
   });
 });
+
+describe("a schedule plus extra doses", () => {
+  it("is refused, not shown as as-needed only", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH TWICE DAILY AND AS NEEDED")).ok).toBe(false);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH DAILY. MAY TAKE AN EXTRA TABLET AS NEEDED FOR SWELLING")).ok).toBe(false);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH EVERY 6 HOURS AS NEEDED FOR PAIN")).ok).toBe(true);
+  });
+});

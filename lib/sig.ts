@@ -251,7 +251,7 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
     }
   }
   // a second amount or a second step ("1 tablet in the morning and 2 at bedtime", "3 on day 1, then 2 daily", a taper)
-  const multi = /\bTHEN\b(?! (?:STOP|DISCONTINUE)\b)|\bEXCEPT\b|\bON DAYS? \d|\bDAY \d+\b(?! HOURS?\b)|\bTAPER|(?<!NOT )\bDECREASE|(?<!NOT )\bINCREASE|(?<!\b(?:\d+|ONE|TWO|THREE|FOUR) )\b(?:AND|PLUS)\s+(?:\d+(?:\/\d+)?|ONE|TWO|THREE|FOUR|HALF)\s+(?:TABLETS?|TABS?|CAPSULES?|CAPS?|PUFFS?|DROPS?|ML|UNITS?|SPRAYS?)\b/.exec(s);
+  const multi = /\bTHEN\b(?! (?:STOP|DISCONTINUE)\b)|\bAND (?:AS|IF|WHEN) NEEDED\b|\b(?:EXTRA|ADDITIONAL|ANOTHER) (?:TABLETS?|CAPSULES?|DOSES?|PUFFS?)\b|\bEXCEPT\b|\bON DAYS? \d|\bDAY \d+\b(?! HOURS?\b)|\bTAPER|(?<!NOT )\bDECREASE|(?<!NOT )\bINCREASE|(?<!\b(?:\d+|ONE|TWO|THREE|FOUR) )\b(?:AND|PLUS)\s+(?:\d+(?:\/\d+)?|ONE|TWO|THREE|FOUR|HALF)\s+(?:TABLETS?|TABS?|CAPSULES?|CAPS?|PUFFS?|DROPS?|ML|UNITS?|SPRAYS?)\b/.exec(s);
   if (multi) out.multiStep = { value: multi[0].toLowerCase(), source: multi[0], certainty: 1 };
   else {
     // a second dose amount later in the instruction ("ALTERNATING WITH 2 TABLETS", "DAILY, 2 TABLETS ON SUNDAY") is a second step;
