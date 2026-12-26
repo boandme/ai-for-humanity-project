@@ -425,7 +425,7 @@ export function parseLabel(raw: string): ParsedLabel {
   // instruction: from the first line starting with a dosing verb up to the next field-like line
   let instruction: string | null = null;
   const verbRe = /^(TAKE|INHALE|INSTILL|APPLY|USE|CHEW|DISSOLVE|PLACE|INSERT|INJECT|SPRAY|SWISH|DRINK|GIVE|PUT)\b/;
-  const fieldRe = /^(QTY|QUANTITY|REFILLS?|RX|DR\.?|PRESCRIBER|DATE|FILLED|DISCARD|EXP|NDC|MFG|PHARMACIST|USE BEFORE|ORIGINAL)/;
+  const fieldRe = /^(QTY|QUANTITY|DISP\b|DISPENSED?\b|REFILLS?|NO REFILLS?|\d+ REFILLS?\b|RF\b|RX|DR\.?|PRESCRIBER|DATE|FILLED|DISCARD|EXP|NDC|MFG|PHARMACIST|USE BEFORE|ORIGINAL)/;
   // stickers also start with verbs ("TAKE WITH FOOD", "USE CAUTION WHEN DRIVING", "USE BEFORE 12/01/2027"):
   // prefer the first verb line that gives an amount right after the verb
   const amountNext = /^(?:SWISH AND (?:SPIT|SWALLOW)|[A-Z]+)\s+(?:\d|ONE\b|TWO\b|THREE\b|FOUR\b|FIVE\b|HALF\b|ONE-HALF\b|A\s+(?:THIN|SMALL|PEA))/;
@@ -458,10 +458,13 @@ export function parseLabel(raw: string): ParsedLabel {
       .replace(/\s+/g, " ");
     if (name.length >= 3) out.drug = { value: { name, strength: st[1].replace(/\s+/g, " ") }, source: drugLine, certainty: 0.8 };
   }
-  const qty = /\b(?:QTY|QUANTITY)[:.]?\s*(\d+)/.exec(text);
+  const qty = /\b(?:QTY|QUANTITY|DISP|DISPENSED?)[:.]?\s*(\d+)/.exec(text);
   if (qty) out.quantity = { value: Number(qty[1]), source: qty[0], certainty: 1 };
-  const ref = /\bREFILLS?[:.]?\s*(\d+|NONE|NO)\b/.exec(text);
-  if (ref) out.refills = { value: /^\d+$/.test(ref[1]) ? Number(ref[1]) : 0, source: ref[0], certainty: 1 };
+  // "REFILLS: 2", "RF: 3", "REFILLS LEFT: 0", "2 REFILLS BEFORE 01/01/27", "0 REFILLS REMAINING", "NO REFILLS"
+  const ref = /\b(?:REFILLS?|RF)(?: (?:LEFT|REMAINING))?[:.#]?\s*(\d+|NONE|NO)\b/.exec(text) ??
+    /\bNO REFILLS?\b/.exec(text) ??
+    /(?<!(?:QTY|QUANTITY|DISP|DISPENSED?)[:.]?\s*)\b(\d+) REFILLS?\b(?!\s*[:.#])/.exec(text);
+  if (ref) out.refills = { value: ref[1] && /^\d+$/.test(ref[1]) ? Number(ref[1]) : 0, source: ref[0], certainty: 1 };
   for (const [re, w] of WARNINGS) if (re.test(text)) out.warnings.push(w);
   // other warning lines and sentences are kept in the label's own words instead of being dropped
   // ("REMAIN UPRIGHT FOR 30 MINUTES", "DO NOT TAKE WITH OTHER NSAIDS"); limits with a number are read elsewhere

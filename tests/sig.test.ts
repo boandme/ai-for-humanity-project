@@ -688,4 +688,17 @@ describe("a count and times of day that disagree", () => {
     expect(parseLabel("TAKE 1 TABLET BY MOUTH WITH A SNACK AT BEDTIME").food?.value).toBe("with a snack");
     expect(parseLabel("TAKE 1 TABLET DAILY. DO NOT TAKE WITH A SNACK").food).toBeUndefined();
   });
+
+  it("reads refills and quantity in the other ways labels print them", () => {
+    const L = (x: string) => parseLabel(`METOPROLOL TARTRATE 25 MG TAB\nTAKE 1 TABLET BY MOUTH TWICE DAILY\n${x}`);
+    expect(L("NO REFILLS").refills?.value).toBe(0);
+    expect(L("RF: 3").refills?.value).toBe(3);
+    expect(L("REFILLS LEFT: 0").refills?.value).toBe(0);
+    expect(L("2 REFILLS BEFORE 01/01/27").refills?.value).toBe(2);
+    expect(L("0 REFILLS REMAINING").refills?.value).toBe(0);
+    expect(L("QTY 30 REFILLS 1").quantity?.value).toBe(30);
+    expect(L("QTY 30 REFILLS 1").refills?.value).toBe(1);
+    expect(L("DISP: 60").quantity?.value).toBe(60);
+    expect(L("NO REFILLS").instruction).toBe("TAKE 1 TABLET BY MOUTH TWICE DAILY");
+  });
 });
