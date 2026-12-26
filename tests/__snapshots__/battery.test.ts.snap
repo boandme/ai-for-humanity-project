@@ -188,5 +188,37 @@ TAKE 1 TABLET BY MOUTH EVERY SIX HOURS
 TAKE 1 TABLET BY MOUTH EVERY EIGHT HOURS
   -> Take 1 tablet, every 8 hours. That is 3 tablets a day.
 TAKE 1 TABLET BY MOUTH EVERY TWELVE HOURS
-  -> Take 1 tablet, every 12 hours. That is 2 tablets a day."
+  -> Take 1 tablet, every 12 hours. That is 2 tablets a day.
+TAKE 1 TABLET BY MOUTH DAILY AT 9 AM AND 9 PM
+  -> Take 1 tablet, 2 times a day, at 9 AM and 9 PM. That is 2 tablets a day.
+TAKE 1 TABLET BY MOUTH AT 8 AM, 2 PM AND 8 PM
+  -> Take 1 tablet, 3 times a day, at 8 AM, 2 PM and 8 PM. That is 3 tablets a day.
+TAKE 1 TABLET BY MOUTH 3 TIMES DAILY AT 8 AM AND 8 PM
+  -> REFUSED: How often to take it wasn't found.
+TAKE 1 TABLET BY MOUTH BEFORE MEALS AND AT BEDTIME
+  -> Take 1 tablet, 4 times a day, before meals and at bedtime. That is 4 tablets a day.
+TAKE 1 TABLET BY MOUTH QAM
+  -> Take 1 tablet, once a day in the morning.
+TAKE 1 TABLET BY MOUTH WITH DINNER
+  -> Take 1 tablet, once a day in the evening.
+TAKE 1 TABLET BY MOUTH IN AM AND PM
+  -> Take 1 tablet, 2 times a day, morning and evening. That is 2 tablets a day.
+TAKE 1-1/2 TABLETS BY MOUTH DAILY
+  -> Take 1 and a half tablets, once a day.
+TAKE A TABLET BY MOUTH DAILY
+  -> Take 1 tablet, once a day.
+APPLY A THIN LAYER TO AFFECTED AREA TWICE DAILY
+  -> REFUSED: The amount per dose wasn't found.
+TAKE 1 TABLET BY MOUTH TWICE DAILY AND AS NEEDED
+  -> REFUSED: The label has more than one step or amount ("and as needed"). ClearLabel won't fold that into one daily plan, so go over it with your pharmacist.
+TAKE 1 TABLET BY MOUTH DAILY. MAY TAKE AN EXTRA TABLET AS NEEDED FOR SWELLING
+  -> REFUSED: The label has more than one step or amount ("extra tablet"). ClearLabel won't fold that into one daily plan, so go over it with your pharmacist.
+TAKE 1 TABLET BY MOUTH AS NEEDED UP TO TWICE DAILY
+  -> REFUSED: The label sets a limit ClearLabel couldn't read ("up to twice daily"). Go over it with your pharmacist rather than rely on this card.
+TAKE 1-2 TABLETS BY MOUTH EVERY 4-6 HOURS AS NEEDED FOR PAIN. MAX 8 TABLETS IN 24 HOURS
+  -> Take 1 to 2 tablets every 4 to 6 hours only when needed for pain. No more than 8 tablets in 24 hours.
+TAKE ONE AND ONE-HALF TABLETS BY MOUTH DAILY
+  -> Take 1 and a half tablets, once a day.
+TAKE 1 TABLET BY MOUTH TWICE WEEKLY
+  -> REFUSED: The label says how many times a week but not which days. Ask your pharmacist which days to take it."
 `;
