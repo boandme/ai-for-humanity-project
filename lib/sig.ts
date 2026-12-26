@@ -321,7 +321,7 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   // "1 HOUR BEFORE OR 2 HOURS AFTER MEALS" is an empty-stomach rule, never just "after meals"; every food or water rule
   // on the line is kept, in order ("on an empty stomach, 30-60 minutes before breakfast")
   const T = "(?:\\d+(?: ?(?:-|TO) ?\\d+)?|ONE|TWO|THIRTY) (?:MINUTES?|MINS?|HOURS?|HRS?) (?:BEFORE|AFTER)", M = " (?:MEALS?|EATING|FOOD|A MEAL|BREAKFAST|LUNCH|DINNER|SUPPER|THE SAME MEAL(?: EACH DAY)?)";
-  const foodRe = new RegExp(`${T}(?:${M})? OR ${T}${M}|${T}${M}|` + /(?:BEFORE|AFTER|WITH) BREAKFAST,? (?:LUNCH,? )?AND (?:DINNER|SUPPER)|WITH (FOOD|MEALS?|A MEAL|MILK|BREAKFAST|LUNCH|DINNER|SUPPER)|WITH A FULL GLASS OF WATER|ON AN EMPTY STOMACH|BEFORE (MEALS|BREAKFAST|EATING)|AFTER (MEALS|EATING)|30 MINUTES BEFORE [A-Z ]+/.source, "g");
+  const foodRe = new RegExp(`${T}(?:${M})? OR ${T}${M}|${T}${M}|` + /(?:BEFORE|AFTER|WITH) BREAKFAST,? (?:LUNCH,? )?AND (?:DINNER|SUPPER)|WITH (FOOD|MEALS?|A MEAL|MILK|BREAKFAST|LUNCH|DINNER|SUPPER)|WITH (?:A FULL GLASS|PLENTY) OF WATER|ON AN EMPTY STOMACH|BEFORE (MEALS|BREAKFAST|EATING)|AFTER (MEALS|EATING)|30 MINUTES BEFORE [A-Z ]+/.source, "g");
   const foods = [...s.matchAll(foodRe)].map((m) => m[0]);
   if (foods.length) {
     const word = (f: string) => f.toLowerCase().replace(/\bmins?\b/g, "minutes").replace(/\bhrs?\b/g, "hours").replace(/\b1 minutes/g, "1 minute").replace(/\b1 hours/g, "1 hour").replace(/(\d) ?- ?(\d)/g, "$1 to $2");
@@ -399,7 +399,7 @@ export function parseLabel(raw: string): ParsedLabel {
   // ("REMAIN UPRIGHT FOR 30 MINUTES", "DO NOT TAKE WITH OTHER NSAIDS"); limits with a number are read elsewhere
   for (const sent of text.split(/\n+|(?<=[A-Z)])\.\s+/)) {
     const t = sent.trim().replace(/\.$/, "");
-    if (!/^(?:DO NOT|DON'T|AVOID|MAY CAUSE|REMAIN|STAY|KEEP|STORE|USE CAUTION|CAUTION|CALL YOUR|IMPORTANT|PROTECT FROM|SEE ATTACHED|MAY BE HABIT|REMOVE|ROTATE|WASH HANDS|WAIT|RINSE)/.test(t)) continue;
+    if (!/^(?:DO NOT|DON'T|AVOID|MAY CAUSE|REMAIN|STAY|KEEP|STORE|USE CAUTION|CAUTION|CALL YOUR|IMPORTANT|PROTECT FROM|SEE ATTACHED|MAY BE HABIT|REMOVE|ROTATE|WASH HANDS|WAIT|RINSE|ALCOHOL|THIS (?:MEDICINE|MEDICATION|DRUG) MAY|MAY (?:DISCOLOR|MAKE|INCREASE)|NOT FOR|LIMIT|CHEW [A-Z ]*BEFORE SWALLOWING|FOR THE (?:EYES?|EARS?)\b|DISCARD \d+ DAYS)/.test(t)) continue;
     if (WARNINGS.some(([re]) => re.test(t))) continue;
     if (/\d+\s*(?:TABLETS?|TABS?|CAPSULES?|CAPS?|DOSES?|PUFFS?|ML|MG)\b|EXCEED|MORE THAN|KEEP OUT OF (THE )?REACH|KEEP ALL MEDICINE/.test(t)) continue;
     const w = t.charAt(0) + t.slice(1).toLowerCase().replace(/\bnsaids\b/g, "NSAIDs");
@@ -407,7 +407,7 @@ export function parseLabel(raw: string): ParsedLabel {
   }
   // auxiliary stickers often carry the food instruction ("TAKE WITH FOOD OR MILK")
   if (!out.food) {
-    const food = /WITH (FOOD|MEALS?|A MEAL)( OR MILK)?|ON AN EMPTY STOMACH/.exec(text);
+    const food = /WITH (FOOD|MEALS?|A MEAL)( OR MILK)?|ON AN EMPTY STOMACH|WITH (?:A FULL GLASS|PLENTY) OF WATER/.exec(text);
     if (food) out.food = { value: food[0].toLowerCase(), source: food[0], certainty: 0.9 };
   }
   return out;

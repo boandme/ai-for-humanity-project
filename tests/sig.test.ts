@@ -557,3 +557,11 @@ describe("every food and water rule on the line is kept", () => {
     expect(parseLabel("TAKE 1 TABLET BY MOUTH ONCE A WEEK ON MONDAY WITH A FULL GLASS OF WATER").food?.value).toBe("with a full glass of water");
   });
 });
+
+describe("sticker lines kept in the label's words", () => {
+  it("alcohol, discolouring, sunlight, discard-after-opening and water stickers are not dropped", () => {
+    const p = parseLabel("DOXYCYCLINE 100 MG CAP\nTAKE 1 CAPSULE BY MOUTH TWICE DAILY\nTHIS MEDICINE MAY MAKE YOU SENSITIVE TO SUNLIGHT\nMAY DISCOLOR URINE\nALCOHOL MAY INTENSIFY THIS EFFECT\nDISCARD 28 DAYS AFTER OPENING\nQTY: 20");
+    expect(p.warnings).toEqual(expect.arrayContaining(["This medicine may make you sensitive to sunlight", "May discolor urine", "Alcohol may intensify this effect", "Discard 28 days after opening"]));
+    expect(parseLabel("DOXYCYCLINE 100 MG CAP\nTAKE 1 CAPSULE BY MOUTH TWICE DAILY\nQTY: 20\nTAKE WITH PLENTY OF WATER").food?.value).toBe("with plenty of water");
+  });
+});
