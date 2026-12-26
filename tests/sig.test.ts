@@ -509,3 +509,11 @@ describe("clock times that bound a window", () => {
     expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH DAILY AT 9 AM AND 9 PM")).perDay).toEqual({ min: 2, max: 2 });
   });
 });
+
+describe("a choice of meals", () => {
+  it("with breakfast or dinner is not read as one of them", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH WITH BREAKFAST OR DINNER")).ok).toBe(false);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH DAILY WITH BREAKFAST OR DINNER")).sentence).toBe("Take 1 tablet, once a day.");
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH WITH DINNER")).slots).toEqual(["evening"]);
+  });
+});

@@ -221,7 +221,10 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
     [/EVERY EVENING|IN THE EVENING|\bQ ?PM\b|\bEVERY PM\b|\b(?:WITH|AT|BEFORE|AFTER) (?:DINNER|SUPPER)\b/, () => ({ perDay: 1, label: "once a day in the evening" }), ["evening"]],
     [/ONCE (A |PER |EACH )?DAY|ONCE DAILY|\bDAILY\b|EVERY DAY|\bQD\b|ONE TIME (A |PER |EACH )?DAY|1 TIME (A |PER )?DAY/, () => ({ perDay: 1, label: "once a day" }), null],
   ];
+  // "with breakfast or dinner" leaves the choice open: no meal rule may pick one of them
+  const mealChoice = /\b(?:BREAKFAST|LUNCH|DINNER|SUPPER),? OR (?:WITH |AT )?(?:BREAKFAST|LUNCH|DINNER|SUPPER)\b/.test(s);
   for (const [re, f, slots] of freqRules) {
+    if (mealChoice && /BREAKFAST|LUNCH|DINNER|SUPPER/.test(re.source) && !/DAILY|TIMES|TWICE/.test(re.source)) continue;
     const m = re.exec(s);
     // a once-a-day word next to an unread count ("TWXCE DAILY", "2 TIMS DAILY") is not once a day: leave it unread so the card refuses
     if (m && re.source.startsWith("ONCE (A |PER |EACH )?DAY") && /\bTW(?!O\b|ELVE\b|ENTY\b)[A-Z0-9]*\b|\b\d+ ?X\b|\bTIM(?!E\b)[A-Z]*\b/.test(s.slice(0, m.index + m[0].length))) break;
