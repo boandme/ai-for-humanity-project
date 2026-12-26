@@ -393,6 +393,9 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   const foodRe = new RegExp(`${T}(?:${M})? OR ${T}${M}|${T}${M}|` + /(?:BEFORE|AFTER|WITH) BREAKFAST,? (?:LUNCH,? )?AND (?:DINNER|SUPPER)|WITH (FOOD|MEALS?|A MEAL|MILK|BREAKFAST|LUNCH|DINNER|SUPPER|A SNACK|SNACKS?(?![A-Z]))|WITH (?:A FULL GLASS|PLENTY) OF WATER|ON AN EMPTY STOMACH|BEFORE (MEALS|BREAKFAST|EATING)|AFTER (MEALS|EATING)|30 MINUTES BEFORE [A-Z ]+/.source, "g");
   const foods = [...s.matchAll(foodRe)].map((m) => m[0]);
   // "TID AC" (before meals) and "BID PC" (after meals) right after a count are the food rule, not a dropped word
+  // what to mix a powder in ("MIXED IN 8 OZ OF WATER") goes with the water rules
+  const mix = /\b(?:(?:MIXED|DISSOLVED|STIRRED) )?IN (\d+) ?(?:OZ|OUNCES|FL OZ)\.? OF ([A-Z]+(?: OR [A-Z]+)?)/.exec(s);
+  if (mix) foods.push(`IN ${mix[1]} OZ OF ${mix[2]}`);
   const acpc = /\b(?:QD|BID|TID|QID|DAILY)\s+([AP])\.?C\b\.?(?![A-Z])/.exec(s);
   if (acpc) foods.push(acpc[1] === "A" ? "BEFORE MEALS" : "AFTER MEALS");
   if (foods.length) {
@@ -426,7 +429,9 @@ export function parseLabel(raw: string): ParsedLabel {
       const m = /\s((?:TAKE|INSTILL|INHALE|APPLY|INSERT|INJECT|CHEW|DISSOLVE|PLACE|USE|GIVE)\s+(?:\d|ONE\b|TWO\b|THREE\b|HALF\b|A\s+TABLET|AN?\s+CAPSULE).*)$/.exec(l);
       return m && /\d\s?(?:MG|MCG|G|ML|MEQ|UNITS?|%)\b[^]*$/.test(l.slice(0, m.index)) && !/\b(?:NOT|NEVER|IF|WHEN|DON'T)\s*$/.test(l.slice(0, m.index)) ? [l.slice(0, m.index), m[1]] : [l];
     })
-    .map((l) => l.trim().replace(/^(?:[*•|>\-]+|\d{1,2}[).]|\(\d{1,2}\))\s*/, "").replace(/^(?:SIG|DIRECTIONS(?: FOR USE)?|INSTRUCTIONS|DIR)\s*[:.\-]\s*/, "").trim())
+    .map((l) => l.trim().replace(/^(?:[*•|>\-]+|\d{1,2}[).]|\(\d{1,2}\))\s*/, "").replace(/^(?:SIG|DIRECTIONS(?: FOR USE)?|INSTRUCTIONS|DIR)\s*[:.\-]\s*/, "")
+      // "SHAKE WELL AND TAKE 5 ML..." is the instruction; the shake warning is still read from the whole text
+      .replace(/^SHAKE WELL(?: BEFORE (?:USE|USING))?(?:,| AND|\.)\s+(?=[A-Z])/, "").trim())
     .filter(Boolean);
   // instruction: from the first line starting with a dosing verb up to the next field-like line
   let instruction: string | null = null;
@@ -505,7 +510,8 @@ export interface Plan {
 /** units measured out rather than counted: no plural, no "half a" */
 export const MEASURED = new Set(["mL", "mg", "mcg", "mEq", "g"]);
 const UNIT_PL = (u: string, n: number) => (n <= 1 || MEASURED.has(u) ? u : u === "suppository" ? "suppositories" : `${u}s`);
-const fmtN = (n: number, unit?: string) => (MEASURED.has(unit ?? "") || unit === "unit" ? String(n) : n === 0.5 ? "half a" : n === 0.25 ? "a quarter of a" : n === 0.75 ? "three quarters of a" : n > 1 && n % 1 === 0.5 ? `${Math.floor(n)} and a half` : String(n));
+// totals are sums of decimals ("1.2 mL" 3 times is 3.6, not 3.5999999999999996)
+const fmtN = (n0: number, unit?: string, n = Math.round(n0 * 1e4) / 1e4) => (MEASURED.has(unit ?? "") || unit === "unit" ? String(n) : n === 0.5 ? "half a" : n === 0.25 ? "a quarter of a" : n === 0.75 ? "three quarters of a" : n > 1 && n % 1 === 0.5 ? `${Math.floor(n)} and a half` : String(n));
 
 /** Turn a parsed label into a daily plan, or explain why it won't (never guesses). */
 export function dailyPlan(p: ParsedLabel): Plan {

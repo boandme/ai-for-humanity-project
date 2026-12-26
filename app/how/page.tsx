@@ -39,7 +39,7 @@ export default function How() {
       </ul>
       <h2 className="mt-8 border-t-2 border-ink pt-3 text-2xl font-bold">5. Testing</h2>
       <p className="mt-2">
-        126 automated tests, including a battery of 228 label wordings of the kinds pharmacies print, kept as a snapshot: any change to what a card says,
+        127 automated tests, including a battery of 236 label wordings of the kinds pharmacies print, kept as a snapshot: any change to what a card says,
         or to its Food line, shows up for review. They cover common phrasings and pharmacy shorthand (BID, B.I.D., QAM, HS, every 6 and
         8 hours, clock times, named meals and weekdays), amounts written many ways (&ldquo;one and one-half&rdquo;, &ldquo;1-1/2&rdquo;, a
         quarter tablet, &ldquo;.5 mL&rdquo;, &ldquo;1,000 mg&rdquo;, &ldquo;2.5MG&rdquo;, cc and teaspoons), OCR slips inside words

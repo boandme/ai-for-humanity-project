@@ -720,4 +720,12 @@ describe("a count and times of day that disagree", () => {
     expect(q.slots).toEqual(["morning", "midday", "evening", "bedtime"]);
     expect(dailyPlan(parseLabel("TAKE 1 TAB PO TID AC HS")).ok).toBe(false);
   });
+
+  it("liquids: a decimal total reads cleanly, 'SHAKE WELL AND TAKE' is the instruction, and what to mix a powder in is kept", () => {
+    expect(dailyPlan(parseLabel("GIVE 1.2 ML BY MOUTH EVERY 8 HOURS")).sentence).toBe("Give 1.2 mL, every 8 hours. That is 3.6 mL a day.");
+    const sh = parseLabel("SHAKE WELL AND TAKE 5 ML BY MOUTH 3 TIMES DAILY");
+    expect(dailyPlan(sh).ok).toBe(true);
+    expect(sh.warnings).toContain("Shake well before use");
+    expect(parseLabel("TAKE 1 PACKET MIXED IN 8 OZ OF WATER DAILY").food?.value).toBe("in 8 oz of water");
+  });
 });

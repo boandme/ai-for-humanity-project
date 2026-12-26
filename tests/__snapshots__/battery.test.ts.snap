@@ -105,6 +105,7 @@ TAKE 4 TABLETS BY MOUTH 1 HOUR BEFORE DENTAL APPOINTMENT
   -> REFUSED: How often to take it wasn't found.
 TAKE 17 G BY MOUTH DAILY MIXED IN 8 OZ OF WATER
   -> Take 17 g, once a day.
+     Food: in 8 oz of water
 TAKE 2 SOFTGELS BY MOUTH DAILY
   -> Take 2 softgels, once a day.
 TAKE 1 CAPLET BY MOUTH EVERY 6 HOURS AS NEEDED
@@ -478,5 +479,22 @@ INJECT 40 MG SUBQ EVERY 14 DAYS
 TAKE 1 TAB QWK
   -> REFUSED: How often to take it wasn't found.
 TAKE 1 TAB PO WEEKLY ON FRIDAYS
-  -> Take 1 tablet once a week, on Friday."
+  -> Take 1 tablet once a week, on Friday.
+SHAKE WELL AND TAKE 5 ML BY MOUTH 3 TIMES DAILY
+  -> Take 5 mL, 3 times a day. That is 15 mL a day.
+SHAKE WELL BEFORE USE. TAKE 5 ML BY MOUTH TWICE DAILY
+  -> Take 5 mL, 2 times a day. That is 10 mL a day.
+GIVE 1.2 ML BY MOUTH EVERY 8 HOURS
+  -> Give 1.2 mL, every 8 hours. That is 3.6 mL a day.
+TAKE 1 PACKET MIXED IN 8 OZ OF WATER DAILY
+  -> Take 1 packet, once a day.
+     Food: in 8 oz of water
+TAKE 1 TEASPOONFUL (5 ML) BY MOUTH TWICE DAILY
+  -> Take 1 teaspoon, 2 times a day. That is 2 teaspoons a day.
+GIVE 0.8 ML (80 MG) BY MOUTH EVERY 6 HOURS AS NEEDED FOR FEVER
+  -> Give 0.8 mL every 6 hours only when needed for fever.
+MIX 1 SCOOP IN 4 OZ OF WATER AND DRINK TWICE DAILY
+  -> REFUSED: No dosing instruction found on the label. / The amount per dose wasn't found. / How often to take it wasn't found.
+TAKE 30 ML BY MOUTH ONCE
+  -> REFUSED: How often to take it wasn't found."
 `;
