@@ -501,3 +501,11 @@ describe("what comes before the instruction", () => {
     expect(parseLabel("IBUPROFEN 600 MG TABLET\nTAKE 1 TABLET EVERY 6 HOURS AS NEEDED\nDO NOT TAKE 2 DOSES AT ONCE").instruction).toContain("EVERY 6 HOURS");
   });
 });
+
+describe("clock times that bound a window", () => {
+  it("are not counted as doses", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH AS NEEDED BETWEEN 8 AM AND 8 PM")).ok).toBe(false);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH EVERY 4 HOURS AS NEEDED. NOT BEFORE 6 AM OR AFTER 10 PM")).ok).toBe(false);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH DAILY AT 9 AM AND 9 PM")).perDay).toEqual({ min: 2, max: 2 });
+  });
+});

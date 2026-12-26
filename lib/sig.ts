@@ -247,7 +247,12 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   // disagrees with the times ("3 TIMES DAILY AT 8 AM AND 8 PM") leaves the frequency unread so the card refuses
   {
     const times = [...new Set([...s.matchAll(/\b(\d{1,2})(?::(\d\d))? ?(AM|PM|A\.M\.|P\.M\.)(?![A-Z])/g)].map((m) => `${Number(m[1])}${m[2] && m[2] !== "00" ? ":" + m[2] : ""} ${m[3].replace(/\./g, "")}`))];
-    if (times.length >= 2) {
+    // times that bound a window ("BETWEEN 8 AM AND 8 PM", "NOT AFTER 6 PM") are not dose times
+    const window = /\b(?:BETWEEN|AFTER|BEFORE|UNTIL|FROM|NOT|NO LATER THAN)\b[^.;]*?\b\d{1,2}(?::\d\d)? ?(?:AM|PM|A\.M\.|P\.M\.)(?:[^.;]*?\b\d{1,2}(?::\d\d)? ?(?:AM|PM|A\.M\.|P\.M\.))?/.exec(s);
+    if (times.length >= 2 && window) {
+      // a window of hours limits when to take it: the card refuses and names it, like any limit it can't apply
+      out.maxUnread = window[0];
+    } else if (times.length >= 2) {
       const hour = (t: string) => (Number(t.split(/[: ]/)[0]) % 12) + (t.endsWith("PM") ? 12 : 0);
       const slot = (h: number): Slot => (h >= 21 || h < 4 ? "bedtime" : h >= 17 ? "evening" : h >= 11 ? "midday" : "morning");
       const n = times.length;
