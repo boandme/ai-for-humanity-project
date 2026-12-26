@@ -627,3 +627,12 @@ describe("days in the bottle", () => {
     expect(days("TAKE 1 TO 2 TABLETS AT BEDTIME\nQTY: 30")).toBeNull();
   });
 });
+
+describe("drug lines with per-spray or per-day strengths", () => {
+  it("keeps the drug and its strength for sprays and patches, and digits inside a name", () => {
+    const s = (d: string) => parseLabel(d + "\nUSE 1 SPRAY IN EACH NOSTRIL DAILY").drug?.value;
+    expect(s("FLUTICASONE 50 MCG/ACT NASAL SPRAY")).toEqual({ name: "FLUTICASONE", strength: "50 MCG/ACT" });
+    expect(s("ESTRADIOL 0.1 MG/24HR PATCH")).toEqual({ name: "ESTRADIOL", strength: "0.1 MG/24HR" });
+    expect(s("VITAMIN D3 1,000 UNITS CAP")?.name).toBe("VITAMIN D3");
+  });
+});

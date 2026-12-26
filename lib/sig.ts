@@ -397,14 +397,16 @@ export function parseLabel(raw: string): ParsedLabel {
   const out: ParsedLabel = { instruction, warnings: [], fixes, ...(instruction ? parseInstruction(instruction) : {}) };
   // drug + strength: a line with a strength unit, not the instruction
   // combination products write both strengths: "5-325 MG", "10/325 MG", or "10/325" before the form
-  const strengthRe = /\b(\d+(?:\.\d+)?(?:\s?[-\/]\s?\d+(?:\.\d+)?)?\s?(?:MG|MCG|G|ML|%|UNITS?)(?:\/\d*\s?(?:ML|MG|ACTUATION))?|\d+(?:\.\d+)?\/\d+(?:\.\d+)?(?=\s+(?:TABS?|TABLETS?|CAPS?|CAPSULES?)\b))(?![\w\/])/;
+  const strengthRe = /\b(\d+(?:\.\d+)?(?:\s?[-\/]\s?\d+(?:\.\d+)?)?\s?(?:MG|MCG|G|ML|%|UNITS?)(?:\/\s?\d*\s?(?:ML|MG|ACTUATIONS?|ACTUATION|ACT|SPRAY|DOSE|HRS?|HOURS?|H|DAY))?|\d+(?:\.\d+)?\/\d+(?:\.\d+)?(?=\s+(?:TABS?|TABLETS?|CAPS?|CAPSULES?)\b))(?![\w\/])/;
   const drugLine = lines.find((l) => strengthRe.test(l) && !verbRe.test(l) && !fieldRe.test(l));
   if (drugLine) {
     const st = strengthRe.exec(drugLine)!;
     const name = drugLine
       .slice(0, st.index)
       .replace(/^(RX|DRUG|MEDICATION)[:#]?\s*/, "")
-      .replace(/[^A-Z\-\/ ]/g, " ")
+      // letters and digits inside a word stay ("VITAMIN D3", "B12"); standalone numbers go
+      .replace(/[^A-Z0-9\-\/ ]/g, " ")
+      .replace(/(?<![A-Z0-9])[0-9][0-9\-\/]*(?![A-Z0-9])/g, " ")
       .replace(/[-\/]\s*$/, "")
       .trim()
       .replace(/\s+/g, " ");
