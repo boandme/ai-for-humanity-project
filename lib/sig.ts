@@ -269,7 +269,7 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
     [/(BEFORE|WITH|AFTER) (?:EACH |ALL )?MEALS? AND (?:AT )?BEDTIME/, (m) => ({ perDay: 4, label: `4 times a day, ${m[1].toLowerCase()} meals and at bedtime` }), ["morning", "midday", "evening", "bedtime"]],
     [/\b(?:IN (?:THE )?AM AND (?:IN THE )?PM|AM AND PM|QAM AND QPM)\b/, () => ({ perDay: 2, label: "2 times a day, morning and evening" }), ["morning", "evening"]],
     [/(?:EVERY |IN THE |EACH )?MORNING AND (?:ONCE )?(?:EVERY |IN THE |EACH |AT )?(?:EVENING|NIGHT)/, () => ({ perDay: 2, label: "2 times a day, morning and evening" }), ["morning", "evening"]],
-    [/(?:EVERY |IN THE |EACH )?MORNING AND (?:AT )?BEDTIME/, () => ({ perDay: 2, label: "2 times a day, morning and bedtime" }), ["morning", "bedtime"]],
+    [/(?:EVERY |IN THE |EACH )?MORNING AND (?:AT )?BEDTIME|\bQ ?AM AND Q ?HS\b/, () => ({ perDay: 2, label: "2 times a day, morning and bedtime" }), ["morning", "bedtime"]],
     [/AT BEDTIME|BEFORE BEDTIME|\bQ?HS\b|AT NIGHT|EVERY NIGHT|NIGHTLY/, () => ({ perDay: 1, label: "once a day at bedtime" }), ["bedtime"]],
     [/EVERY MORNING|IN THE MORNING|EACH MORNING|BEFORE BREAKFAST(?! AND| OR)|\bQ ?AM\b|\bEVERY AM\b|\bIN THE AM\b|UPON RISING|ON RISING|\b(?:WITH|AT|AFTER) BREAKFAST\b(?! AND| OR|,)/, () => ({ perDay: 1, label: "once a day in the morning" }), ["morning"]],
     [/\b(?:WITH|AT|BEFORE|AFTER) LUNCH\b(?! AND| OR|,)/, () => ({ perDay: 1, label: "once a day at lunch" }), ["midday"]],
@@ -304,7 +304,7 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   // a count that names only one time of day ("TWICE DAILY AT BEDTIME"), or once a day at two times of day
   // ("ONCE DAILY AT BEDTIME AND IN THE MORNING"), contradicts itself: the card refuses instead of picking one
   {
-    const MARKS: [string, RegExp][] = [["at bedtime", /\bAT BEDTIME\b|\bAT NIGHT\b|\bNIGHTLY\b|\bEVERY NIGHT\b|\bQ?HS\b/], ["in the morning", /\bIN THE MORNING\b|\bEVERY MORNING\b|\bQ ?AM\b/], ["in the evening", /\bIN THE EVENING\b|\bEVERY EVENING\b/], ["at noon", /\bAT NOON\b/]];
+    const MARKS: [string, RegExp][] = [["at bedtime", /\bAT BEDTIME\b|\bAT NIGHT\b|\bNIGHTLY\b|\bEVERY NIGHT\b|\bQ?HS\b/], ["in the morning", /\bIN THE MORNING\b|\bEVERY MORNING\b|\bQ ?AM\b/], ["in the evening", /\bIN THE EVENING\b|\bEVERY EVENING\b|\bQ ?PM\b/], ["at noon", /\bAT NOON\b/]];
     const named = MARKS.filter(([, re]) => re.test(s)).map(([w]) => w);
     const pd = out.frequency?.value.perDay;
     const paired = /\bAND\b[^.;]*\b(?:BEDTIME|NIGHT|MORNING|EVENING|NOON)\b|\b(?:BREAKFAST|LUNCH|DINNER|SUPPER|MEALS?)\b|\b\d{1,2}(?::\d\d)? ?(?:AM|PM)\b/.test(s);

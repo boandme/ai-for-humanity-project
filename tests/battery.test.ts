@@ -288,6 +288,11 @@ const LABELS = [
   "TAKE 2 3/4 TABLETS BY MOUTH TWICE DAILY",
   "TAKE 1 1/4 TABLETS BY MOUTH DAILY",
   "TAKE 1/2 TO 1 TABLET BY MOUTH DAILY",
+  "TAKE 1 TAB PO QAM AND QPM",
+  "TAKE 1 TAB PO QAM AND QHS",
+  "TAKE 1 TAB PO TWICE DAILY QPM",
+  "TAKE 1 TAB PO QDAY",
+  "TAKE 1 TAB PO TIW",
 ];
 
 it("every wording in the battery reads as recorded", () => {

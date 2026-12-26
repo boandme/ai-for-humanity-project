@@ -794,4 +794,10 @@ describe("a count and times of day that disagree", () => {
     expect(parseLabel("INJECT 10 UNITS SQ DAILY").route?.value).toBe("injected under the skin");
     expect(parseLabel("TAKE 1 TABLET BY MOUTH DAILY").route?.value).toBe("by mouth");
   });
+
+  it("'QAM AND QPM' and 'QAM AND QHS' are twice a day (were refused); 'TWICE DAILY QPM' disagrees", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TAB PO QAM AND QPM")).slots).toEqual(["morning", "evening"]);
+    expect(dailyPlan(parseLabel("TAKE 1 TAB PO QAM AND QHS")).slots).toEqual(["morning", "bedtime"]);
+    expect(dailyPlan(parseLabel("TAKE 1 TAB PO TWICE DAILY QPM")).ok).toBe(false);
+  });
 });

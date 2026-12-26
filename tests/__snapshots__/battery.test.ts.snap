@@ -594,5 +594,15 @@ TAKE 2 3/4 TABLETS BY MOUTH TWICE DAILY
 TAKE 1 1/4 TABLETS BY MOUTH DAILY
   -> Take 1 and a quarter tablets, once a day.
 TAKE 1/2 TO 1 TABLET BY MOUTH DAILY
-  -> Take ½ to 1 tablet, once a day."
+  -> Take ½ to 1 tablet, once a day.
+TAKE 1 TAB PO QAM AND QPM
+  -> Take 1 tablet, 2 times a day, morning and evening. That is 2 tablets a day.
+TAKE 1 TAB PO QAM AND QHS
+  -> Take 1 tablet, 2 times a day, morning and bedtime. That is 2 tablets a day.
+TAKE 1 TAB PO TWICE DAILY QPM
+  -> REFUSED: The label's times of day don't match how often it says ("2 times a day, in the evening"). ClearLabel won't pick one, so go over it with your pharmacist.
+TAKE 1 TAB PO QDAY
+  -> REFUSED: How often to take it wasn't found.
+TAKE 1 TAB PO TIW
+  -> REFUSED: How often to take it wasn't found."
 `;
