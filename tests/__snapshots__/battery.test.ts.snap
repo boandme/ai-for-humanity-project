@@ -1,7 +1,16 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`every wording in the battery reads as recorded 1`] = `
-"TAKE 1 TAB PO B.I.D.
+"TAKE 1 TABLET BY MOUTH EVERY MORNING ON AN EMPTY STOMACH 30-60 MINUTES BEFORE BREAKFAST
+  -> Take 1 tablet, once a day in the morning.
+     Food: on an empty stomach, 30 to 60 minutes before breakfast
+TAKE 1 CAPSULE BY MOUTH DAILY 30 MINUTES AFTER THE SAME MEAL EACH DAY
+  -> Take 1 capsule, once a day.
+     Food: 30 minutes after the same meal each day
+TAKE 1 TABLET BY MOUTH ONCE A WEEK ON MONDAY WITH A FULL GLASS OF WATER. REMAIN UPRIGHT FOR 30 MINUTES
+  -> Take 1 tablet once a week, on Monday.
+     Food: with a full glass of water
+TAKE 1 TAB PO B.I.D.
   -> Take 1 tablet, 2 times a day. That is 2 tablets a day.
 TAKE 1 TAB PO Q.I.D.
   -> Take 1 tablet, 4 times a day. That is 4 tablets a day.
@@ -23,6 +32,7 @@ TAKE 1/2 TO 1 TABLET BY MOUTH AT BEDTIME AS NEEDED
   -> Take ½ to 1 tablet once a day at bedtime only when needed.
 TAKE 1 CAPSULE BY MOUTH TWICE DAILY 1 HOUR BEFORE OR 2 HOURS AFTER MEALS
   -> Take 1 capsule, 2 times a day. That is 2 capsules a day.
+     Food: 1 hour before or 2 hours after meals
 SWISH AND SPIT 15 ML FOUR TIMES DAILY
   -> Swish and spit 15 mL, 4 times a day. That is 60 mL a day.
 PUT 2 DROPS IN RIGHT EAR 3 TIMES DAILY FOR 7 DAYS
@@ -35,12 +45,14 @@ TAKE 1 TEASPOONFUL BY MOUTH TWICE DAILY
   -> Take 1 teaspoon, 2 times a day. That is 2 teaspoons a day.
 INJECT 20 UNITS SUBCUTANEOUSLY TWICE DAILY BEFORE MEALS
   -> Inject 20 units, 2 times a day. That is 40 units a day.
+     Food: before meals
 TAKE 1 TABLET BY MOUTH EVERY MORNING AND 2 TABLETS EVERY EVENING
   -> REFUSED: The label has more than one step or amount ("and 2 tablets"). ClearLabel won't fold that into one daily plan, so go over it with your pharmacist.
 APPLY A THIN LAYER TO AFFECTED AREA TWICE DAILY
   -> REFUSED: The amount per dose wasn't found.
 TAKE 2 CAPSULES BY MOUTH THREE TIMES DAILY WITH MEALS AND 1 CAPSULE WITH SNACKS
   -> REFUSED: The label has more than one step or amount ("and 1 capsule"). ClearLabel won't fold that into one daily plan, so go over it with your pharmacist.
+     Food: with meals
 TAKE 1 TABLET BY MOUTH EVERY OTHER DAY
   -> Take 1 tablet every other day.
 TAKE 1 TABLET BY MOUTH AT BEDTIME AS NEEDED FOR SLEEP
@@ -51,6 +63,7 @@ INHALE 2 PUFFS BY MOUTH EVERY 4 HOURS AS NEEDED FOR WHEEZING
   -> Inhale 2 puffs every 4 hours only when needed for wheezing.
 TAKE 1 CAPSULE BY MOUTH 30 MINUTES BEFORE BREAKFAST
   -> Take 1 capsule, once a day in the morning.
+     Food: 30 minutes before breakfast
 DISSOLVE 1 TABLET UNDER THE TONGUE EVERY 5 MINUTES AS NEEDED FOR CHEST PAIN. MAX 3 DOSES
   -> REFUSED: How often to take it wasn't found. / The label sets a limit ClearLabel couldn't read ("max 3 doses"). Go over it with your pharmacist rather than rely on this card.
 INJECT 10 UNITS UNDER THE SKIN AT BEDTIME
@@ -113,6 +126,7 @@ TAKE 1 TABLET BY MOUTH WEEKLY
   -> Take 1 tablet once a week.
 TAKE 1 TABLET BY MOUTH ONCE DAILY IN THE MORNING ON AN EMPTY STOMACH
   -> Take 1 tablet, once a day in the morning.
+     Food: on an empty stomach
 TAKE 10 MG BY MOUTH DAILY
   -> Take 10 mg, once a day.
 TAKE 1 TABLET (10 MG) BY MOUTH DAILY
@@ -131,6 +145,7 @@ TAKE 1 TABLET BY MOUTH TWICE A DAY 12 HOURS APART
   -> Take 1 tablet, 2 times a day. That is 2 tablets a day.
 TAKE 1 TABLET BY MOUTH WITH A FULL GLASS OF WATER DAILY
   -> Take 1 tablet, once a day.
+     Food: with a full glass of water
 TAKE 1 TABLET BY MOUTH DAILY. DO NOT CRUSH OR CHEW
   -> Take 1 tablet, once a day.
 TAKE ONE TABLET BY MOUTH TWICE DAILY. MAY CAUSE DROWSINESS
@@ -155,6 +170,7 @@ TAKE 2 TABS PO STAT
   -> REFUSED: How often to take it wasn't found.
 TAKE 1 TABLET BY MOUTH TWICE DAILY. TAKE WITH FOOD.
   -> Take 1 tablet, 2 times a day. That is 2 tablets a day.
+     Food: with food
 TAKE 1 TABLET BY MOUTH EVERY 6 HOURS FOR 2 DAYS THEN EVERY 8 HOURS
   -> REFUSED: The label has more than one step or amount ("then"). ClearLabel won't fold that into one daily plan, so go over it with your pharmacist.
 TAKE 1 TABLET BY MOUTH DAILY ALTERNATING WITH 2 TABLETS DAILY
@@ -221,6 +237,7 @@ TAKE 1 TABLET BY MOUTH 2 TIMES A DAY, MORNING AND NIGHT
   -> Take 1 tablet, 2 times a day. That is 2 tablets a day.
 TAKE 1 TABLET BY MOUTH TWICE DAILY BEFORE MEALS
   -> Take 1 tablet, 2 times a day. That is 2 tablets a day.
+     Food: before meals
 TAKE TWO TABLETS BY MOUTH EVERY FOUR HOURS AS NEEDED
   -> Take 2 tablets every 4 hours only when needed.
 TAKE 1 TABLET BY MOUTH EVERY SIX HOURS
@@ -237,10 +254,12 @@ TAKE 1 TABLET BY MOUTH 3 TIMES DAILY AT 8 AM AND 8 PM
   -> REFUSED: How often to take it wasn't found.
 TAKE 1 TABLET BY MOUTH BEFORE MEALS AND AT BEDTIME
   -> Take 1 tablet, 4 times a day, before meals and at bedtime. That is 4 tablets a day.
+     Food: before meals
 TAKE 1 TABLET BY MOUTH QAM
   -> Take 1 tablet, once a day in the morning.
 TAKE 1 TABLET BY MOUTH WITH DINNER
   -> Take 1 tablet, once a day in the evening.
+     Food: with dinner
 TAKE 1 TABLET BY MOUTH IN AM AND PM
   -> Take 1 tablet, 2 times a day, morning and evening. That is 2 tablets a day.
 TAKE 1-1/2 TABLETS BY MOUTH DAILY

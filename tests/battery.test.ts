@@ -4,6 +4,9 @@ import { parseLabel, dailyPlan } from "@/lib/sig";
 // Real-world instruction wordings and what the card says for each (or why it refuses). A change in any line is a
 // change in what someone is told to take, so it has to be looked at, not just re-recorded.
 const LABELS = [
+  "TAKE 1 TABLET BY MOUTH EVERY MORNING ON AN EMPTY STOMACH 30-60 MINUTES BEFORE BREAKFAST",
+  "TAKE 1 CAPSULE BY MOUTH DAILY 30 MINUTES AFTER THE SAME MEAL EACH DAY",
+  "TAKE 1 TABLET BY MOUTH ONCE A WEEK ON MONDAY WITH A FULL GLASS OF WATER. REMAIN UPRIGHT FOR 30 MINUTES",
   "TAKE 1 TAB PO B.I.D.",
   "TAKE 1 TAB PO Q.I.D.",
   "TAKE 1 TAB PO T.I.D. A.C.",
@@ -148,8 +151,9 @@ const LABELS = [
 
 it("every wording in the battery reads as recorded", () => {
   const out = LABELS.map((l) => {
-    const d = dailyPlan(parseLabel(l));
-    return `${l}\n  -> ${d.ok ? d.sentence : "REFUSED: " + d.reasons.join(" / ")}`;
+    const p = parseLabel(l);
+    const d = dailyPlan(p);
+    return `${l}\n  -> ${d.ok ? d.sentence : "REFUSED: " + d.reasons.join(" / ")}${p.food ? `\n     Food: ${p.food.value}` : ""}`;
   });
   expect(out.join("\n")).toMatchSnapshot();
 });

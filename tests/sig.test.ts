@@ -549,3 +549,11 @@ describe("dotted abbreviations, every other night, minutes before a meal", () =>
     expect(parseLabel("TAKE 1 TABLET BY MOUTH DAILY 30 MIN BEFORE BREAKFAST").food?.value).toBe("30 minutes before breakfast");
   });
 });
+
+describe("every food and water rule on the line is kept", () => {
+  it("levothyroxine, tamsulosin and alendronate wordings", () => {
+    expect(parseLabel("TAKE 1 TABLET BY MOUTH EVERY MORNING ON AN EMPTY STOMACH 30-60 MINUTES BEFORE BREAKFAST").food?.value).toBe("on an empty stomach, 30 to 60 minutes before breakfast");
+    expect(parseLabel("TAKE 1 CAPSULE BY MOUTH DAILY 30 MINUTES AFTER THE SAME MEAL EACH DAY").food?.value).toBe("30 minutes after the same meal each day");
+    expect(parseLabel("TAKE 1 TABLET BY MOUTH ONCE A WEEK ON MONDAY WITH A FULL GLASS OF WATER").food?.value).toBe("with a full glass of water");
+  });
+});

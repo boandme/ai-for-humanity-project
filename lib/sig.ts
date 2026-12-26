@@ -318,10 +318,15 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   }
   const dur = /FOR (\d+|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN|FOURTEEN) (DAYS?|WEEKS?|MONTHS?)|\bX ?(\d+) ?(DAYS?|WEEKS?|MONTHS?|D\b|WK\b)|UNTIL (ALL )?(GONE|FINISHED)/.exec(s);
   if (dur) out.duration = { value: dur[3] ? `for ${dur[3]} ${dur[4] === "D" ? (dur[3] === "1" ? "day" : "days") : dur[4] === "WK" ? (dur[3] === "1" ? "week" : "weeks") : dur[4].toLowerCase()}` : dur[0].toLowerCase(), source: dur[0], certainty: 1 };
-  // "1 HOUR BEFORE OR 2 HOURS AFTER MEALS" is an empty-stomach rule, never just "after meals"
-  const T = "(?:\\d+|ONE|TWO|THIRTY) (?:MINUTES?|MINS?|HOURS?|HRS?) (?:BEFORE|AFTER)", M = " (?:MEALS?|EATING|FOOD|A MEAL|BREAKFAST|LUNCH|DINNER|SUPPER)";
-  const food = new RegExp(`${T}(?:${M})? OR ${T}${M}|${T}${M}|` + /(?:BEFORE|AFTER|WITH) BREAKFAST,? (?:LUNCH,? )?AND (?:DINNER|SUPPER)|WITH (FOOD|MEALS?|A MEAL|MILK|BREAKFAST|LUNCH|DINNER|SUPPER)|ON AN EMPTY STOMACH|BEFORE (MEALS|BREAKFAST|EATING)|AFTER (MEALS|EATING)|30 MINUTES BEFORE [A-Z ]+/.source).exec(s);
-  if (food) out.food = { value: food[0].toLowerCase().replace(/\bmins?\b/g, "minutes").replace(/\bhrs?\b/g, "hours").replace(/^1 minutes/, "1 minute").replace(/^1 hours/, "1 hour"), source: food[0], certainty: 1 };
+  // "1 HOUR BEFORE OR 2 HOURS AFTER MEALS" is an empty-stomach rule, never just "after meals"; every food or water rule
+  // on the line is kept, in order ("on an empty stomach, 30-60 minutes before breakfast")
+  const T = "(?:\\d+(?: ?(?:-|TO) ?\\d+)?|ONE|TWO|THIRTY) (?:MINUTES?|MINS?|HOURS?|HRS?) (?:BEFORE|AFTER)", M = " (?:MEALS?|EATING|FOOD|A MEAL|BREAKFAST|LUNCH|DINNER|SUPPER|THE SAME MEAL(?: EACH DAY)?)";
+  const foodRe = new RegExp(`${T}(?:${M})? OR ${T}${M}|${T}${M}|` + /(?:BEFORE|AFTER|WITH) BREAKFAST,? (?:LUNCH,? )?AND (?:DINNER|SUPPER)|WITH (FOOD|MEALS?|A MEAL|MILK|BREAKFAST|LUNCH|DINNER|SUPPER)|WITH A FULL GLASS OF WATER|ON AN EMPTY STOMACH|BEFORE (MEALS|BREAKFAST|EATING)|AFTER (MEALS|EATING)|30 MINUTES BEFORE [A-Z ]+/.source, "g");
+  const foods = [...s.matchAll(foodRe)].map((m) => m[0]);
+  if (foods.length) {
+    const word = (f: string) => f.toLowerCase().replace(/\bmins?\b/g, "minutes").replace(/\bhrs?\b/g, "hours").replace(/\b1 minutes/g, "1 minute").replace(/\b1 hours/g, "1 hour").replace(/(\d) ?- ?(\d)/g, "$1 to $2");
+    out.food = { value: [...new Set(foods.map(word))].join(", "), source: foods.join(" "), certainty: 1 };
+  }
   return out;
 }
 
