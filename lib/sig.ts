@@ -88,6 +88,11 @@ export function cleanOcr(text: string): { text: string; fixes: string[] } {
     fixes.push(`read "${m.trim()}" as "${v} 1"`);
     return `${v} 1 `;
   });
+  // a number written without its leading zero (".5 ML", ".25 MG") is 0.5, never 5
+  t = t.replace(/(^|[\s(])\.(\d+)\b/gm, (m, pre, d) => {
+    fixes.push(`read ".${d}" as "0.${d}"`);
+    return `${pre}0.${d}`;
+  });
   t = t.replace(/\b(\d+)O\b/g, (m, d) => {
     fixes.push(`read "${m}" as "${d}0"`);
     return `${d}0`;

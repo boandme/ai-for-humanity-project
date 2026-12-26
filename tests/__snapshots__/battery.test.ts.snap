@@ -1,7 +1,23 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`every wording in the battery reads as recorded 1`] = `
-"TAKE 17 G BY MOUTH DAILY MIXED IN 8 OZ OF WATER
+"TAKE .5 ML BY MOUTH DAILY
+  -> Take 0.5 mL, once a day.
+TAKE 1.25 ML BY MOUTH TWICE DAILY
+  -> Take 1.25 mL, 2 times a day. That is 2.5 mL a day.
+TAKE 0.5 TABLET BY MOUTH DAILY
+  -> Take half a tablet, once a day.
+TAKE UP TO 2 TABLETS BY MOUTH DAILY AS NEEDED
+  -> REFUSED: The label sets a limit ClearLabel couldn't read ("up to 2 tablets by mouth daily as needed"). Go over it with your pharmacist rather than rely on this card.
+TAKE 1 TAB(S) PO BID
+  -> Take 1 tablet, 2 times a day. That is 2 tablets a day.
+TAKE 1 TAB PO QHS PRN
+  -> Take 1 tablet once a day at bedtime only when needed.
+TAKE 2 TABS PO X1
+  -> REFUSED: How often to take it wasn't found.
+TAKE 4 TABLETS BY MOUTH 1 HOUR BEFORE DENTAL APPOINTMENT
+  -> REFUSED: How often to take it wasn't found.
+TAKE 17 G BY MOUTH DAILY MIXED IN 8 OZ OF WATER
   -> Take 17 g, once a day.
 TAKE 2 SOFTGELS BY MOUTH DAILY
   -> Take 2 softgels, once a day.

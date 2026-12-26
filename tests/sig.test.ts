@@ -581,3 +581,12 @@ describe("grams, named days with a daily count, weekdays", () => {
       expect(dailyPlan(parseLabel(l)).reasons.join(" ")).toMatch(/leaves out some days/);
   });
 });
+
+describe("numbers without a leading zero", () => {
+  it("'.5 ML' is 0.5 mL and '.025 MG' is 0.025 mg, each shown as a fix", () => {
+    const p = parseLabel("LEVOTHYROXINE .025 MG TABLET\nTAKE .5 ML BY MOUTH DAILY");
+    expect(p.drug?.value.strength).toBe("0.025 MG");
+    expect(dailyPlan(p).sentence).toBe("Take 0.5 mL, once a day.");
+    expect(p.fixes).toContain('read ".5" as "0.5"');
+  });
+});
