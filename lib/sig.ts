@@ -164,6 +164,7 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   instr = instr.replace(/\b(TWICE|ONCE|THREE TIMES|FOUR TIMES|TIMES)-(DAILY|A DAY)\b/g, "$1 $2").replace(/\b(TAKE|USE|GIVE|INHALE|INSTILL|APPLY|EVERY|CHEW|INSERT|INJECT)(\d)/g, "$1 $2");
   // a number glued to its unit ("2.5MG", "10CC", "1TAB") reads like one with a space
   instr = instr.replace(/\b(\d+(?:\.\d+)?)(MG|MCG|MEQ|MLS?|CCS?|G|UNITS?|TABS?|TABLETS?|CAPS?|CAPSULES?|PUFFS?|DROPS?|TSP|TBSP)\b/g, "$1 $2");
+  // "Q4H WA" is "every 4 hours while awake", which depends on someone's waking hours
   // "QID AC AND HS" is the usual four: before the three meals and at bedtime ("TID AC HS" still disagrees)
   instr = instr.replace(/\bQID\s+A\.?C\.?(?: AND| &)? (?:Q?HS|AT BEDTIME)\b/g, "BEFORE MEALS AND AT BEDTIME");
   // dotted abbreviations ("B.I.D.", "Q.I.D.", "P.R.N.") read like the plain ones; the last dot stays as punctuation
@@ -527,7 +528,7 @@ export function dailyPlan(p: ParsedLabel): Plan {
     reasons.push(
       `The label has more than one step or amount ("${p.multiStep.source.toLowerCase()}"). ClearLabel won't fold that into one daily plan, so go over it with your pharmacist.`,
     );
-  if (p.frequency?.value.everyHours && !p.asNeeded && /WHILE AWAKE/.test(p.instruction ?? ""))
+  if (p.frequency?.value.everyHours && !p.asNeeded && /WHILE AWAKE|\bQ ?\d+ ?(?:H|HRS?|HOURS?)\s+W\.?A\.?(?![A-Z])/.test(p.instruction ?? ""))
     reasons.push(`"${p.frequency.value.label} while awake" depends on your waking hours, so ClearLabel won't give a daily total. Ask your pharmacist how many times a day that is for you.`);
   if (p.frequency?.value.everyHoursMax && !p.asNeeded)
     reasons.push(`The label gives a range of hours between doses (${p.frequency.value.label}) without "as needed". Ask your pharmacist which to use.`);

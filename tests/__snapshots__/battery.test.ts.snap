@@ -496,5 +496,21 @@ GIVE 0.8 ML (80 MG) BY MOUTH EVERY 6 HOURS AS NEEDED FOR FEVER
 MIX 1 SCOOP IN 4 OZ OF WATER AND DRINK TWICE DAILY
   -> REFUSED: No dosing instruction found on the label. / The amount per dose wasn't found. / How often to take it wasn't found.
 TAKE 30 ML BY MOUTH ONCE
-  -> REFUSED: How often to take it wasn't found."
+  -> REFUSED: How often to take it wasn't found.
+INSTILL 1 GTT OU Q4H WA
+  -> REFUSED: "every 4 hours while awake" depends on your waking hours, so ClearLabel won't give a daily total. Ask your pharmacist how many times a day that is for you.
+TAKE 1 TAB PO Q6H W.A.
+  -> REFUSED: "every 6 hours while awake" depends on your waking hours, so ClearLabel won't give a daily total. Ask your pharmacist how many times a day that is for you.
+INSTILL 1 DROP IN AFFECTED EYE(S) EVERY 4 HOURS WHILE AWAKE
+  -> REFUSED: "every 4 hours while awake" depends on your waking hours, so ClearLabel won't give a daily total. Ask your pharmacist how many times a day that is for you.
+PLACE 1 DROP INTO BOTH EYES 4 TIMES DAILY WHILE AWAKE
+  -> Place 1 drop in each eye, 4 times a day. That is 4 drops a day in each eye, 8 drops in all.
+USE 2 SPRAYS INTO EACH NOSTRIL ONCE DAILY
+  -> Use 2 sprays in each nostril, once a day. That is 2 sprays a day in each nostril, 4 sprays in all.
+APPLY 2 GRAMS TO AFFECTED AREA 4 TIMES DAILY
+  -> Apply 2 g, 4 times a day. That is 8 g a day.
+USE 1 APPLICATORFUL VAGINALLY AT BEDTIME FOR 7 DAYS
+  -> Use 1 application, once a day at bedtime.
+CHANGE PATCH TWICE WEEKLY
+  -> REFUSED: No dosing instruction found on the label. / The amount per dose wasn't found. / How often to take it wasn't found."
 `;

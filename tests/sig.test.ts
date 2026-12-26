@@ -728,4 +728,10 @@ describe("a count and times of day that disagree", () => {
     expect(sh.warnings).toContain("Shake well before use");
     expect(parseLabel("TAKE 1 PACKET MIXED IN 8 OZ OF WATER DAILY").food?.value).toBe("in 8 oz of water");
   });
+
+  it("'Q4H WA' is every 4 hours while awake, refused like the written form", () => {
+    expect(dailyPlan(parseLabel("INSTILL 1 GTT OU Q4H WA")).ok).toBe(false);
+    expect(dailyPlan(parseLabel("TAKE 1 TAB PO Q6H W.A.")).ok).toBe(false);
+    expect(dailyPlan(parseLabel("TAKE 1 TAB PO Q6H")).ok).toBe(true);
+  });
 });
