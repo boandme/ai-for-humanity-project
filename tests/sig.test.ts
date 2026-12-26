@@ -490,3 +490,14 @@ describe("an exception day", () => {
     expect(d.reasons[0]).toContain('("except sunday")');
   });
 });
+
+describe("what comes before the instruction", () => {
+  it("SIG:, Directions:, a bullet or a number, or the drug line run into it", () => {
+    for (const l of ["LISINOPRIL 10 MG TABLET\nSIG: TAKE 1 TABLET BY MOUTH DAILY", "LISINOPRIL 10 MG TABLET\nDirections: Take 1 tablet by mouth daily", "LISINOPRIL 10 MG TABLET\n* TAKE 1 TABLET BY MOUTH DAILY", "LISINOPRIL 10 MG TABLET\n1) TAKE 1 TABLET BY MOUTH DAILY", "LISINOPRIL 10MG TAB TAKE 1 TABLET BY MOUTH DAILY QTY 30"]) {
+      const p = parseLabel(l);
+      expect(dailyPlan(p).sentence, l).toBe("Take 1 tablet, once a day.");
+      expect(p.drug?.value.name, l).toBe("LISINOPRIL");
+    }
+    expect(parseLabel("IBUPROFEN 600 MG TABLET\nTAKE 1 TABLET EVERY 6 HOURS AS NEEDED\nDO NOT TAKE 2 DOSES AT ONCE").instruction).toContain("EVERY 6 HOURS");
+  });
+});

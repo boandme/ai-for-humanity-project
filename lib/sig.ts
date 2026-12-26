@@ -325,7 +325,17 @@ const WARNINGS: [RegExp, string][] = [
 /** Parse the whole OCR text of a label. */
 export function parseLabel(raw: string): ParsedLabel {
   const { text, fixes } = cleanOcr(raw);
-  const lines = text.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+  // labels and OCR put things before the instruction: "SIG:", "DIRECTIONS:", a bullet or "1)"; and OCR can join the
+  // drug line and the instruction into one line, so a dosing verb with an amount mid-line starts a new line
+  const lines = text
+    .split(/\n+/)
+    .flatMap((l) => {
+      // only a drug line run into the instruction ("LISINOPRIL 10MG TAB TAKE 1 TABLET..."), never a warning ("DO NOT TAKE 2")
+      const m = /\s((?:TAKE|INSTILL|INHALE|APPLY|INSERT|INJECT|CHEW|DISSOLVE|PLACE|USE|GIVE)\s+(?:\d|ONE\b|TWO\b|THREE\b|HALF\b|A\s+TABLET|AN?\s+CAPSULE).*)$/.exec(l);
+      return m && /\d\s?(?:MG|MCG|G|ML|UNITS?|%)\b[^]*$/.test(l.slice(0, m.index)) && !/\b(?:NOT|NEVER|IF|WHEN|DON'T)\s*$/.test(l.slice(0, m.index)) ? [l.slice(0, m.index), m[1]] : [l];
+    })
+    .map((l) => l.trim().replace(/^(?:[*•|>\-]+|\d{1,2}[).]|\(\d{1,2}\))\s*/, "").replace(/^(?:SIG|DIRECTIONS(?: FOR USE)?|INSTRUCTIONS|DIR)\s*[:.\-]\s*/, "").trim())
+    .filter(Boolean);
   // instruction: from the first line starting with a dosing verb up to the next field-like line
   let instruction: string | null = null;
   const verbRe = /^(TAKE|INHALE|INSTILL|APPLY|USE|CHEW|DISSOLVE|PLACE|INSERT|INJECT|SPRAY|SWISH|DRINK|GIVE)\b/;
