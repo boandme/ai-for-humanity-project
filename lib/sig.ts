@@ -534,6 +534,15 @@ export function dailyPlan(p: ParsedLabel): Plan {
     );
   if (p.frequency?.value.everyHours && !p.asNeeded && /WHILE AWAKE|\bQ ?\d+ ?(?:H|HRS?|HOURS?)\s+W\.?A\.?(?![A-Z])/.test(p.instruction ?? ""))
     reasons.push(`"${p.frequency.value.label} while awake" depends on your waking hours, so ClearLabel won't give a daily total. Ask your pharmacist how many times a day that is for you.`);
+  // a fixed "every N hours" gives a daily total only when N fits a day evenly and isn't so short it must mean waking hours:
+  // "every 16 hours" is not once a day, "every 5 hours" not 4 a day, "every 1 hour" not 24 tablets
+  {
+    const h = p.frequency?.value.everyHours;
+    if (h && h <= 24 && !p.asNeeded && ![4, 6, 8, 12, 24].includes(h) && !/WHILE AWAKE/.test(p.instruction ?? ""))
+      reasons.push(24 % h === 0
+        ? `"every ${h} ${h === 1 ? "hour" : "hours"}" is so often that it usually means waking hours only, so ClearLabel won't give a daily total or times. Ask your pharmacist what times to take it.`
+        : `"every ${h} hours" doesn't divide a day into equal doses, so ClearLabel won't give a daily total or times. Ask your pharmacist what times to take it.`);
+  }
   if (p.frequency?.value.everyHoursMax && !p.asNeeded)
     reasons.push(`The label gives a range of hours between doses (${p.frequency.value.label}) without "as needed". Ask your pharmacist which to use.`);
   // "twice a week" with no days named: which days matters, so ask (a weekly rule must not turn it into once a week)

@@ -755,4 +755,10 @@ describe("a count and times of day that disagree", () => {
     expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH ONCE IN THE MORNING AND ONCE AT NIGHT")).perDay).toEqual({ min: 2, max: 2 });
     expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH ONCE DAILY IN THE MORNING AND EVENING")).ok).toBe(false);
   });
+
+  it("a fixed 'every N hours' gives a daily total only for 4, 6, 8, 12 or 24 hours", () => {
+    for (const h of [1, 2, 3, 5, 7, 10, 16]) expect(dailyPlan(parseLabel(`TAKE 1 TABLET EVERY ${h} HOURS`)).ok).toBe(false);
+    for (const h of [4, 6, 8, 12, 24]) expect(dailyPlan(parseLabel(`TAKE 1 TABLET EVERY ${h} HOURS`)).ok).toBe(true);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET EVERY 3 HOURS AS NEEDED")).ok).toBe(true);
+  });
 });

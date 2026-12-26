@@ -540,5 +540,19 @@ TAKE 1 TABLET BY MOUTH ONCE DAILY IN THE MORNING AND EVENING
 TAKE 1 TABLET BY MOUTH EACH DAY
   -> REFUSED: How often to take it wasn't found.
 TAKE 1 TABLET BY MOUTH 3 X DAILY
-  -> Take 1 tablet, 3 times a day. That is 3 tablets a day."
+  -> Take 1 tablet, 3 times a day. That is 3 tablets a day.
+TAKE 1 TABLET EVERY 1 HOUR
+  -> REFUSED: "every 1 hour" is so often that it usually means waking hours only, so ClearLabel won't give a daily total or times. Ask your pharmacist what times to take it.
+TAKE 1 TABLET EVERY 3 HOURS
+  -> REFUSED: "every 3 hours" is so often that it usually means waking hours only, so ClearLabel won't give a daily total or times. Ask your pharmacist what times to take it.
+TAKE 1 TABLET EVERY 5 HOURS
+  -> REFUSED: "every 5 hours" doesn't divide a day into equal doses, so ClearLabel won't give a daily total or times. Ask your pharmacist what times to take it.
+TAKE 1 TABLET EVERY 16 HOURS
+  -> REFUSED: "every 16 hours" doesn't divide a day into equal doses, so ClearLabel won't give a daily total or times. Ask your pharmacist what times to take it.
+TAKE 1 TABLET EVERY 3 HOURS AS NEEDED
+  -> Take 1 tablet every 3 hours only when needed.
+TAKE 1 TABLET FIVE TIMES DAILY
+  -> REFUSED: How often to take it wasn't found.
+TAKE ONE TO TWO TABLETS BY MOUTH EVERY 6 HOURS AS NEEDED
+  -> Take 1 to 2 tablets every 6 hours only when needed."
 `;
