@@ -65,8 +65,8 @@ const FORMS: [RegExp, string][] = [
 const ROUTES: [RegExp, string][] = [
   [/BY MOUTH|ORALLY|\bPO\b/, "by mouth"],
   [/UNDER (THE )?TONGUE|SUBLINGUAL(LY)?/, "under the tongue"],
-  [/INTO (THE )?(AFFECTED |EACH |BOTH |LEFT |RIGHT )?EYES?/, "in the eye"],
-  [/INTO (THE )?(AFFECTED |EACH |BOTH |LEFT |RIGHT )?EARS?/, "in the ear"],
+  [/\bIN(?:TO)? (THE )?(AFFECTED |EACH |BOTH |LEFT |RIGHT )?EYES?\b/, "in the eye"],
+  [/\bIN(?:TO)? (THE )?(AFFECTED |EACH |BOTH |LEFT |RIGHT )?EARS?\b/, "in the ear"],
   [/IN(TO)? EACH NOSTRIL|NASALLY|INTRANASAL/, "in the nose"],
   [/BY INHALATION|INHALED|INHALE/, "inhaled"],
   [/TOPICALLY|TO (THE )?(AFFECTED )?(AREA|SKIN)|ON THE SKIN/, "on the skin"],
@@ -138,7 +138,15 @@ const SLOTS_BY_COUNT: Record<number, Slot[]> = {
 };
 
 export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction" | "drug" | "quantity" | "refills" | "warnings" | "fixes"> {
-  const s = instr;
+  // eye and ear abbreviations on drop labels (OU both eyes, OD right, OS left; AU, AD, AS for ears) and "nares";
+  // only next to drops, because OD can mean "once daily" elsewhere and AS is an English word
+  const drops = /\b(?:DROPS?|GTTS?)\b/.test(instr);
+  const s = (drops
+    ? instr
+        .replace(/\bOU\b/g, "IN BOTH EYES").replace(/\bOD\b/g, "IN THE RIGHT EYE").replace(/\bOS\b/g, "IN THE LEFT EYE")
+        .replace(/\bAU\b/g, "IN BOTH EARS").replace(/\bAD\b/g, "IN THE RIGHT EAR")
+        .replace(/\bAS\b(?=\s+(?:BID|TID|QID|QHS|QD|DAILY|ONCE|TWICE|EVERY|\d))/g, "IN THE LEFT EAR")
+    : instr).replace(/\bEACH NARES?\b|\bBOTH NARES\b/g, "EACH NOSTRIL").replace(/\b(?:INTO|IN) (?:THE )?(?:AFFECTED )?EAR\(S\)/g, "IN THE AFFECTED EAR");
   const out: ReturnType<typeof parseInstruction> = {};
   const verb = /\b(TAKE|INHALE|INSTILL|APPLY|USE|CHEW|DISSOLVE|PLACE|INSERT|INJECT|SPRAY|SWISH|DRINK|GIVE)\b/.exec(s);
   if (verb) out.verb = { value: verb[1].toLowerCase(), source: verb[0], certainty: 1 };
@@ -356,7 +364,7 @@ export function parseLabel(raw: string): ParsedLabel {
   // ("REMAIN UPRIGHT FOR 30 MINUTES", "DO NOT TAKE WITH OTHER NSAIDS"); limits with a number are read elsewhere
   for (const sent of text.split(/\n+|(?<=[A-Z)])\.\s+/)) {
     const t = sent.trim().replace(/\.$/, "");
-    if (!/^(?:DO NOT|DON'T|AVOID|MAY CAUSE|REMAIN|STAY|KEEP|STORE|USE CAUTION|CAUTION|CALL YOUR|IMPORTANT|PROTECT FROM|SEE ATTACHED|MAY BE HABIT)/.test(t)) continue;
+    if (!/^(?:DO NOT|DON'T|AVOID|MAY CAUSE|REMAIN|STAY|KEEP|STORE|USE CAUTION|CAUTION|CALL YOUR|IMPORTANT|PROTECT FROM|SEE ATTACHED|MAY BE HABIT|REMOVE|ROTATE|WASH HANDS|WAIT)/.test(t)) continue;
     if (WARNINGS.some(([re]) => re.test(t))) continue;
     if (/\d+\s*(?:TABLETS?|TABS?|CAPSULES?|CAPS?|DOSES?|PUFFS?|ML|MG)\b|EXCEED|MORE THAN|KEEP OUT OF (THE )?REACH|KEEP ALL MEDICINE/.test(t)) continue;
     const w = t.charAt(0) + t.slice(1).toLowerCase().replace(/\bnsaids\b/g, "NSAIDs");

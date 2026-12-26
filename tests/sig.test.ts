@@ -454,3 +454,14 @@ describe("a schedule plus extra doses", () => {
     expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH EVERY 6 HOURS AS NEEDED FOR PAIN")).ok).toBe(true);
   });
 });
+
+describe("eye and ear abbreviations on drop labels", () => {
+  it("OU is both eyes, OS the left, AU both ears; OD is the right eye only next to drops", () => {
+    expect(dailyPlan(parseLabel("INSTILL 1 DROP OU BID")).sentence).toBe("Instill 1 drop in each eye, 2 times a day. That is 2 drops a day in each eye, 4 drops in all.");
+    expect(dailyPlan(parseLabel("INSTILL 1 DROP OS TID")).sentence).toContain("in the left eye");
+    expect(dailyPlan(parseLabel("INSTILL 1 DROP OD QHS")).sentence).toContain("in the right eye");
+    expect(dailyPlan(parseLabel("INSTILL 3 DROPS AU BID")).sentence).toContain("in each ear");
+    expect(dailyPlan(parseLabel("USE 2 SPRAYS IN EACH NARE DAILY")).sentence).toContain("in each nostril");
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH AS NEEDED FOR PAIN EVERY 6 HOURS")).ok).toBe(true);
+  });
+});
