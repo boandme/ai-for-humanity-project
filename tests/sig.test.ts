@@ -406,3 +406,12 @@ describe("combination products", () => {
     expect(parseLabel("SAMPLE PHARMACY\nDATE: 12/01/2026\nIBUPROFEN 600 MG TABLET\nTAKE 1 TABLET BY MOUTH DAILY").drug?.value).toEqual({ name: "IBUPROFEN", strength: "600 MG" });
   });
 });
+
+describe("warnings outside the known list", () => {
+  it("are kept in the label's words, and limits are not repeated as warnings", () => {
+    expect(parseLabel("ALENDRONATE 70 MG TABLET\nTAKE 1 TABLET BY MOUTH ONCE A WEEK ON SUNDAY MORNING WITH A FULL GLASS OF WATER. REMAIN UPRIGHT FOR 30 MINUTES").warnings).toContain("Remain upright for 30 minutes");
+    expect(parseLabel("IBUPROFEN 800 MG TABLET\nTAKE 1 TABLET BY MOUTH 3 TIMES DAILY WITH FOOD\nDO NOT TAKE WITH OTHER NSAIDS").warnings).toEqual(["Do not take with other NSAIDs"]);
+    const w = parseLabel("OXYCODONE 5 MG\nTAKE 1 TABLET EVERY 4 HOURS AS NEEDED FOR PAIN\nDO NOT EXCEED 6 TABLETS IN 24 HOURS\nMAY CAUSE DROWSINESS\nKEEP OUT OF REACH OF CHILDREN").warnings;
+    expect(w).toEqual(["May cause drowsiness or dizziness"]);
+  });
+});

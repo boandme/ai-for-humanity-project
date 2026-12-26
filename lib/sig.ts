@@ -324,6 +324,16 @@ export function parseLabel(raw: string): ParsedLabel {
   const ref = /\bREFILLS?[:.]?\s*(\d+|NONE|NO)\b/.exec(text);
   if (ref) out.refills = { value: /^\d+$/.test(ref[1]) ? Number(ref[1]) : 0, source: ref[0], certainty: 1 };
   for (const [re, w] of WARNINGS) if (re.test(text)) out.warnings.push(w);
+  // other warning lines and sentences are kept in the label's own words instead of being dropped
+  // ("REMAIN UPRIGHT FOR 30 MINUTES", "DO NOT TAKE WITH OTHER NSAIDS"); limits with a number are read elsewhere
+  for (const sent of text.split(/\n+|(?<=[A-Z)])\.\s+/)) {
+    const t = sent.trim().replace(/\.$/, "");
+    if (!/^(?:DO NOT|DON'T|AVOID|MAY CAUSE|REMAIN|STAY|KEEP|STORE|USE CAUTION|CAUTION|CALL YOUR|IMPORTANT|PROTECT FROM|SEE ATTACHED|MAY BE HABIT)/.test(t)) continue;
+    if (WARNINGS.some(([re]) => re.test(t))) continue;
+    if (/\d+\s*(?:TABLETS?|TABS?|CAPSULES?|CAPS?|DOSES?|PUFFS?|ML|MG)\b|EXCEED|MORE THAN|KEEP OUT OF (THE )?REACH|KEEP ALL MEDICINE/.test(t)) continue;
+    const w = t.charAt(0) + t.slice(1).toLowerCase().replace(/\bnsaids\b/g, "NSAIDs");
+    if (t.length >= 8 && t.length <= 90 && !out.warnings.includes(w)) out.warnings.push(w);
+  }
   // auxiliary stickers often carry the food instruction ("TAKE WITH FOOD OR MILK")
   if (!out.food) {
     const food = /WITH (FOOD|MEALS?|A MEAL)( OR MILK)?|ON AN EMPTY STOMACH/.exec(text);
