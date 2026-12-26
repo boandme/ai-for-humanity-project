@@ -29,6 +29,8 @@ export interface ParsedLabel {
   maxUnit?: string;
   /** the label sets a limit that couldn't be read: never shown as if there were none */
   maxUnread?: string;
+  /** "1-2 TIMES DAILY": fine as needed (up to the larger), refused on a schedule */
+  freqRange?: string;
   duration?: Field<string>;
   food?: Field<string>;
   drug?: Field<{ name: string; strength?: string }>;
@@ -266,6 +268,17 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
       break;
     }
   }
+  // a range of times a day ("1-2 TIMES DAILY", "ONCE OR TWICE DAILY") is not the larger number: as needed it is "up to",
+  // on a schedule the card refuses rather than pick one
+  {
+    const W: Record<string, number> = { ONE: 1, ONCE: 1, TWO: 2, TWICE: 2, THREE: 3, FOUR: 4 };
+    const r = /\b([1-4]|ONE|ONCE|TWO|TWICE|THREE)\s*(?:-|TO|OR)\s*([2-6]|TWO|TWICE|THREE|FOUR)(?: TIMES?)? (?:A |PER |EACH )?(?:DAY|DAILY)\b/.exec(s);
+    if (r && out.frequency) {
+      const lo = W[r[1]] ?? Number(r[1]), hi = W[r[2]] ?? Number(r[2]);
+      if (hi > lo) out.frequency = { ...out.frequency, value: { ...out.frequency.value, label: `${lo} to ${hi} times a day` }, source: r[0] };
+      if (hi > lo) out.freqRange = r[0];
+    }
+  }
   // two or more clock times are that many doses a day ("DAILY AT 9 AM AND 9 PM" is twice, not once); a count that
   // disagrees with the times ("3 TIMES DAILY AT 8 AM AND 8 PM") leaves the frequency unread so the card refuses
   {
@@ -318,9 +331,12 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   else {
     // "PRN NAUSEA", or "as needed" followed by more label text: still as needed, never a fixed schedule
     const prnShort = /\bPRN\b(?:\s+(?:FOR\s+)?([A-Z]+))?/.exec(s);
-    const loose = /\b(AS NEEDED|IF NEEDED|WHEN NEEDED)\b/.exec(s);
+    const loose = /\b(AS NEEDED|IF NEEDED|WHEN NEEDED|AS REQUIRED|IF REQUIRED|WHEN REQUIRED)\b/.exec(s);
+    // "IF PAIN", "IF NAUSEA": only when the symptom is there, never a fixed schedule
+    const ifSymptom = /\bIF (?:THERE IS |YOU HAVE )?(PAIN|NAUSEA|NAUSEOUS|ITCHING|HEADACHE|WHEEZING|ANXIOUS|ANXIETY|COUGH|DIZZY|SHORT OF BREATH|UNABLE TO SLEEP)\b/.exec(s);
     if (prnShort) out.asNeeded = { value: { reason: prnShort[1] && !/^(DO|NOT|MAX|UP)\b/.test(prnShort[1]) ? prnShort[1].toLowerCase() : undefined }, source: prnShort[0], certainty: 1 };
     else if (loose) out.asNeeded = { value: {}, source: loose[0], certainty: 1 };
+    else if (ifSymptom) out.asNeeded = { value: { reason: ifSymptom[1].toLowerCase() }, source: ifSymptom[0], certainty: 1 };
   }
   // a daily limit, in the ways labels word it: "DO NOT EXCEED 4 TABLETS IN 24 HOURS", "MAX 6 TABLETS/DAY", "(MAX 6/DAY)",
   // "MAXIMUM 6 TABLETS DAILY", "NOT TO EXCEED 6 IN 24 HRS", "DO NOT TAKE MORE THAN 6", "MAX DAILY DOSE 6 TABLETS"
@@ -469,6 +485,8 @@ export function dailyPlan(p: ParsedLabel): Plan {
   // "twice a week" with no days named: which days matters, so ask (a weekly rule must not turn it into once a week)
   if (/\b(?:TWICE|TWO TIMES|THREE TIMES|[2-7] ?(?:TIMES|X)) (?:(?:A |PER |EACH )?WEEK\b|WEEKLY\b)/.test(p.instruction ?? "") && !((p.frequency?.value.perWeek ?? 0) > 1))
     reasons.push("The label says how many times a week but not which days. Ask your pharmacist which days to take it.");
+  if (p.freqRange && !p.asNeeded)
+    reasons.push(`The label gives a range of times a day ("${p.freqRange.toLowerCase()}"). ClearLabel won't pick one, so ask your pharmacist how many times a day to take it.`);
   if (p.maxUnread)
     reasons.push(`The label sets a limit ClearLabel couldn't read ("${p.maxUnread.toLowerCase()}"). Go over it with your pharmacist rather than rely on this card.`);
   if (reasons.length) return { ok: false, reasons };

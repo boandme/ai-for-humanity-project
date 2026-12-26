@@ -636,3 +636,15 @@ describe("drug lines with per-spray or per-day strengths", () => {
     expect(s("VITAMIN D3 1,000 UNITS CAP")?.name).toBe("VITAMIN D3");
   });
 });
+
+describe("a range of times a day, and 'if pain'", () => {
+  it("1-2 times daily is refused on a schedule and 'up to' when as needed", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH 1-2 TIMES DAILY")).reasons.join(" ")).toMatch(/range of times a day/);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH ONCE OR TWICE DAILY")).ok).toBe(false);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH 1-2 TIMES DAILY AS NEEDED")).sentence).toBe("Take 1 tablet 1 to 2 times a day only when needed.");
+  });
+  it("'if pain' and 'when required' are as needed, never a fixed schedule", () => {
+    expect(parseLabel("TAKE 1 TABLET BY MOUTH EVERY 6 HOURS IF PAIN").asNeeded?.value.reason).toBe("pain");
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH EVERY 6 HOURS WHEN REQUIRED")).slots).toEqual([]);
+  });
+});

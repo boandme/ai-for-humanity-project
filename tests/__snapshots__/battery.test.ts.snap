@@ -1,7 +1,27 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`every wording in the battery reads as recorded 1`] = `
-"TAKE 1 TABLET BY MOUTH TWICE-DAILY
+"TAKE 1 TABLET BY MOUTH 1-2 TIMES DAILY
+  -> REFUSED: The label gives a range of times a day ("1-2 times daily"). ClearLabel won't pick one, so ask your pharmacist how many times a day to take it.
+TAKE 1 TABLET BY MOUTH ONCE OR TWICE DAILY
+  -> REFUSED: The label gives a range of times a day ("once or twice daily"). ClearLabel won't pick one, so ask your pharmacist how many times a day to take it.
+TAKE 1 TABLET BY MOUTH 2-3 TIMES A DAY
+  -> REFUSED: The label gives a range of times a day ("2-3 times a day"). ClearLabel won't pick one, so ask your pharmacist how many times a day to take it.
+TAKE 1 TABLET BY MOUTH 1-2 TIMES DAILY AS NEEDED
+  -> Take 1 tablet 1 to 2 times a day only when needed.
+TAKE 1 TABLET BY MOUTH EVERY 6 HOURS IF PAIN
+  -> Take 1 tablet every 6 hours only when needed for pain.
+TAKE 1 TABLET BY MOUTH EVERY 6 HOURS WHEN REQUIRED
+  -> Take 1 tablet every 6 hours only when needed.
+TAKE 1 TABLET BY MOUTH EVERY 6 HOURS FOR PAIN
+  -> Take 1 tablet, every 6 hours. That is 4 tablets a day.
+TAKE 1 TAB PO Q6-8H PRN
+  -> Take 1 tablet every 6 to 8 hours only when needed.
+TAKE 1 TABLET UP TO 3 TIMES DAILY AS NEEDED
+  -> Take 1 tablet 3 times a day only when needed. No more than 3 doses in 24 hours.
+TAKE 1 TABLET AS NEEDED. DOSES AT LEAST 4 HOURS APART
+  -> REFUSED: How often to take it wasn't found.
+TAKE 1 TABLET BY MOUTH TWICE-DAILY
   -> Take 1 tablet, 2 times a day. That is 2 tablets a day.
 TAKE1 TABLET BY MOUTH DAILY
   -> Take 1 tablet, once a day.
