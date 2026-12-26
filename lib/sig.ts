@@ -520,3 +520,17 @@ export function dailyPlan(p: ParsedLabel): Plan {
 const asDirected = (p: ParsedLabel) => (/\bAS DIRECTED\b/.test(p.instruction ?? "") ? ' The label also says "as directed": follow any change your doctor or pharmacist gives you.' : "");
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/**
+ * How many days the bottle lasts at the label's daily amount, or null when that can't be said honestly: as-needed
+ * medicines, dose ranges, and doses in a unit the quantity isn't counted in (a "500 mg" dose against 60 tablets,
+ * drops or puffs against a bottle size).
+ */
+const COUNTED = new Set(["tablet", "capsule", "softgel", "caplet", "suppository", "packet", "lozenge", "troche", "patch", "mL"]);
+export function daysInBottle(p: ParsedLabel, plan: Plan): number | null {
+  if (!p.quantity || !plan.ok || !plan.perDay || p.asNeeded) return null;
+  if (plan.perDay.min !== plan.perDay.max || plan.perDay.max <= 0) return null;
+  if (!p.form || !COUNTED.has(p.form.value)) return null;
+  const days = Math.floor(p.quantity.value / plan.perDay.max);
+  return days >= 1 ? days : null;
+}

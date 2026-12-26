@@ -2,7 +2,7 @@
 import { apiFetch, BASE_PATH } from "@/lib/api-client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DoseIcon, SlotIcon, SpeakerIcon, WarnIcon } from "./Icons";
-import { dailyPlan, MEASURED, parseLabel, type ParsedLabel, type Slot } from "@/lib/sig";
+import { dailyPlan, daysInBottle, MEASURED, parseLabel, type ParsedLabel, type Slot } from "@/lib/sig";
 import { fieldConfidence, recognize, type OcrResult } from "@/lib/ocr";
 import { addEntry, amountText, dayView, entryFrom, SLOTS, type DayEntry } from "@/lib/myday";
 
@@ -250,7 +250,7 @@ export function Reader() {
                   {parsed.food && <div className="border-b border-line py-3"><dt className="text-muted">Food</dt><dd className="text-xl font-bold">{parsed.food.value}</dd></div>}
                   {parsed.duration && <div className="border-b border-line py-3"><dt className="text-muted">How long</dt><dd className="text-xl font-bold">{parsed.duration.value}</dd></div>}
                   {parsed.route && <div className="border-b border-line py-3"><dt className="text-muted">How</dt><dd className="text-xl font-bold">{parsed.route.value}</dd></div>}
-                  {parsed.quantity && <div className="border-b border-line py-3"><dt className="text-muted">In the bottle</dt><dd className="text-xl font-bold">{parsed.quantity.value}{plan.perDay && plan.perDay.max > 0 ? ` (about ${Math.floor(parsed.quantity.value / plan.perDay.max)} days)` : ""}</dd></div>}
+                  {parsed.quantity && <div className="border-b border-line py-3"><dt className="text-muted">In the bottle</dt><dd className="text-xl font-bold">{parsed.quantity.value}{daysInBottle(parsed, plan) !== null ? ` (about ${daysInBottle(parsed, plan)} days)` : ""}</dd></div>}
                   {parsed.refills && <div className="border-b border-line py-3"><dt className="text-muted">Refills</dt><dd className="text-xl font-bold">{parsed.refills.value}</dd></div>}
                 </dl>
                 {parsed.warnings.length > 0 && (

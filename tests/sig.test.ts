@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanOcr, dailyPlan, parseInstruction, parseLabel } from "@/lib/sig";
+import { cleanOcr, dailyPlan, daysInBottle, parseInstruction, parseLabel } from "@/lib/sig";
 
 const P = (s: string) => parseInstruction(s.toUpperCase());
 
@@ -611,5 +611,19 @@ describe("typing and OCR slips in the timing", () => {
     expect(dailyPlan(parseLabel("TAKE1 TABLET BY MOUTH DAILY")).ok).toBe(true);
     expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH EVERY8 HOURS")).perDay).toEqual({ min: 3, max: 3 });
     expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH Q 8 HOURS")).perDay).toEqual({ min: 3, max: 3 });
+  });
+});
+
+describe("days in the bottle", () => {
+  const days = (t: string) => { const p = parseLabel(t); return daysInBottle(p, dailyPlan(p)); };
+  it("counts tablets and mL at a fixed daily amount", () => {
+    expect(days("METFORMIN 500 MG TABLET\nTAKE 2 TABLETS BY MOUTH TWICE DAILY\nQTY: 120")).toBe(30);
+    expect(days("AMOXICILLIN 250 MG/5 ML\nTAKE 5 ML BY MOUTH 3 TIMES DAILY\nQTY: 150 ML")).toBe(10);
+  });
+  it("says nothing for a dose in mg, drops against a bottle, as-needed or a range", () => {
+    expect(days("TAKE 500 MG BY MOUTH TWICE DAILY\nQTY: 60")).toBeNull();
+    expect(days("INSTILL 1 DROP IN BOTH EYES TWICE DAILY\nQTY: 5")).toBeNull();
+    expect(days("TAKE 1 TABLET EVERY 6 HOURS AS NEEDED FOR PAIN\nQTY: 20")).toBeNull();
+    expect(days("TAKE 1 TO 2 TABLETS AT BEDTIME\nQTY: 30")).toBeNull();
   });
 });
