@@ -91,6 +91,9 @@ const ROUTES: [RegExp, string][] = [
 export function cleanOcr(text: string): { text: string; fixes: string[] } {
   const fixes: string[] = [];
   let t = text.toUpperCase().replace(/[“”]/g, '"').replace(/[’‘]/g, "'");
+  // fraction characters and "1 & 1/2" are a mixed number ("1½ TABLETS" is one and a half, never 1)
+  t = t.replace(/(\d)?\s*([½¼¾])/g, (_m, d: string | undefined, f: string) => `${d ? d + " " : " "}${f === "½" ? "1/2" : f === "¼" ? "1/4" : "3/4"}`)
+    .replace(/\b(\d+)\s*(?:&|AND)\s*(1\/2|1\/4|3\/4)\b/g, "$1 $2");
   // "TAKE l TABLET" / "TAKE I TABLET" -> 1 ; "TAKE O.5" -> 0.5 ; letter O in numbers
   t = t.replace(/\b(TAKE|USE|INHALE|INSTILL|APPLY|CHEW|PLACE|INSERT)\s+([LI|])\s+(?=[A-Z])/g, (m, v) => {
     fixes.push(`read "${m.trim()}" as "${v} 1"`);
@@ -140,6 +143,9 @@ function parseAmount(s: string): { min: number; max: number; source: string } | 
   s = s.replace(/^\s*AN? (?=(?:TABLETS?|TABS?|CAPSULES?|CAPS?|PUFFS?|DROPS?|SUPPOSITORY|PATCH|PACKET|LOZENGE|SPRAY)\b)/, "1 ");
   // mixed numbers: "ONE AND ONE-HALF", "1 AND A HALF", "1 1/2" are 1.5, never 1
   s = s.replace(/\b(\d+|ONE|TWO|THREE|FOUR) (?:AND (?:ONE[- ]HALF|A HALF|1\/2)|1\/2)\b/g, (_, n: string) => String((WORD_NUM[n] ?? Number(n)) + 0.5));
+  // "1 1/4", "2 3/4", "1 AND A QUARTER" likewise (were read as the whole number alone)
+  s = s.replace(/\b(\d+|ONE|TWO|THREE|FOUR) (?:AND (?:A QUARTER|ONE[- ]QUARTER|1\/4)|1\/4)\b/g, (_, n: string) => String((WORD_NUM[n] ?? Number(n)) + 0.25));
+  s = s.replace(/\b(\d+|ONE|TWO|THREE|FOUR) (?:AND (?:THREE[- ]QUARTERS|3\/4)|3\/4)\b/g, (_, n: string) => String((WORD_NUM[n] ?? Number(n)) + 0.75));
   s = s.replace(/\bONE[- ]HALF\b/g, "1/2");
   // the amount is the first number after the verb; a range counts only if it starts there
   // (in "1 tablet every 4 to 6 hours" the range is the hours, not the dose)
@@ -530,7 +536,7 @@ export interface Plan {
 export const MEASURED = new Set(["mL", "mg", "mcg", "mEq", "g"]);
 const UNIT_PL = (u: string, n: number) => (n <= 1 || MEASURED.has(u) ? u : u === "suppository" ? "suppositories" : `${u}s`);
 // totals are sums of decimals ("1.2 mL" 3 times is 3.6, not 3.5999999999999996)
-const fmtN = (n0: number, unit?: string, n = Math.round(n0 * 1e4) / 1e4) => (MEASURED.has(unit ?? "") || unit === "unit" ? String(n) : n === 0.5 ? "half a" : n === 0.25 ? "a quarter of a" : n === 0.75 ? "three quarters of a" : n > 1 && n % 1 === 0.5 ? `${Math.floor(n)} and a half` : String(n));
+const fmtN = (n0: number, unit?: string, n = Math.round(n0 * 1e4) / 1e4) => (MEASURED.has(unit ?? "") || unit === "unit" ? String(n) : n === 0.5 ? "half a" : n === 0.25 ? "a quarter of a" : n === 0.75 ? "three quarters of a" : n > 1 && n % 1 === 0.5 ? `${Math.floor(n)} and a half` : n > 1 && n % 1 === 0.25 ? `${Math.floor(n)} and a quarter` : n > 1 && n % 1 === 0.75 ? `${Math.floor(n)} and three quarters` : String(n));
 
 /** Turn a parsed label into a daily plan, or explain why it won't (never guesses). */
 export function dailyPlan(p: ParsedLabel): Plan {

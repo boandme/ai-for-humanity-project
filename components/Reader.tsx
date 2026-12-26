@@ -241,7 +241,7 @@ export function Reader() {
                             {on && icons && frac > 0 && <DoseIcon form={parsed.form?.value ?? "tablet"} fraction={frac} />}
                             {on && !icons && <span className="text-lg font-semibold">{amountText({ amount: { min: n, max: n }, form: parsed.form?.value ?? "dose" })}</span>}
                           </div>
-                          <p className="sr-only">{on ? `${parsed.amount!.value.min === n ? n : `${parsed.amount!.value.min} to ${n}`} ${parsed.form?.value ?? "dose"}` : "none"}</p>
+                          <p className="sr-only">{on ? amountText({ amount: { min: parsed.amount!.value.min === n ? n : parsed.amount!.value.min, max: n }, form: parsed.form?.value ?? "dose" }) : "none"}</p>
                         </div>
                       );
                     })}

@@ -582,5 +582,17 @@ TAKE 1 TABLET BY MOUTH EVERY 6 HOURS AS NEEDED FOR PAIN. DO NOT EXCEED 6 TABS/24
 TAKE 1 TABLET BY MOUTH EVERY 6 HOURS AS NEEDED FOR PAIN. MAX OF 4 PER DAY
   -> Take 1 tablet every 6 hours only when needed for pain. No more than 4 in 24 hours.
 TAKE 1 TABLET BY MOUTH EVERY 6 HOURS AS NEEDED FOR PAIN. MAX 3G/DAY
-  -> REFUSED: The label sets a limit ClearLabel couldn't read ("max 3 g/day"). Go over it with your pharmacist rather than rely on this card."
+  -> REFUSED: The label sets a limit ClearLabel couldn't read ("max 3 g/day"). Go over it with your pharmacist rather than rely on this card.
+TAKE 1½ TABLETS BY MOUTH DAILY
+  -> Take 1 and a half tablets, once a day.
+TAKE ½ TABLET BY MOUTH DAILY
+  -> Take half a tablet, once a day.
+TAKE 1 & 1/2 TABLETS BY MOUTH DAILY
+  -> Take 1 and a half tablets, once a day.
+TAKE 2 3/4 TABLETS BY MOUTH TWICE DAILY
+  -> Take 2 and three quarters tablets, 2 times a day. That is 5 and a half tablets a day.
+TAKE 1 1/4 TABLETS BY MOUTH DAILY
+  -> Take 1 and a quarter tablets, once a day.
+TAKE 1/2 TO 1 TABLET BY MOUTH DAILY
+  -> Take ½ to 1 tablet, once a day."
 `;

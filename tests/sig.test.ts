@@ -779,4 +779,12 @@ describe("a count and times of day that disagree", () => {
     expect(parseLabel(B + "DO NOT EXCEED 6 TABS/24H").maxPerDay?.value).toBe(6);
     expect(parseLabel(B + "LIMIT CAFFEINE").maxPerDay).toBeUndefined();
   });
+
+  it("fraction characters and quarter mixed numbers are the whole amount ('1½' was read as 1, '2 3/4' as 2)", () => {
+    expect(parseLabel("TAKE 1½ TABLETS BY MOUTH DAILY").amount?.value).toEqual({ min: 1.5, max: 1.5 });
+    expect(parseLabel("TAKE ½ TABLET BY MOUTH DAILY").amount?.value).toEqual({ min: 0.5, max: 0.5 });
+    expect(parseLabel("TAKE 1 & 1/2 TABLETS BY MOUTH DAILY").amount?.value).toEqual({ min: 1.5, max: 1.5 });
+    expect(parseLabel("TAKE 2 3/4 TABLETS BY MOUTH DAILY").amount?.value).toEqual({ min: 2.75, max: 2.75 });
+    expect(dailyPlan(parseLabel("TAKE 1 1/4 TABLETS BY MOUTH DAILY")).sentence).toBe("Take 1 and a quarter tablets, once a day.");
+  });
 });
