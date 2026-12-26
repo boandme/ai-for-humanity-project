@@ -324,16 +324,18 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
     if (alt) out.multiStep = { value: alt[0].toLowerCase(), source: alt[0], certainty: 1 };
     else if (hits.length > 1) out.multiStep = { value: hits[1][0].toLowerCase(), source: hits[1][0], certainty: 1 };
   }
-  const prn = /\b(AS NEEDED|IF NEEDED|WHEN NEEDED|\bPRN\b)(?:\s+(?:FOR|TO)\s+([A-Z ]+?))?(?=[.,;]|\s*\(|\s+(?:DO NOT|NOT TO|MAX|UP TO|$)|$)/.exec(s);
+  // "as needed" inside a warning or sticker ("CALL YOUR DOCTOR IF NEEDED", "DO NOT TAKE IF PAIN PERSISTS") is not the schedule
+  const sP = s.replace(/\b(?:DO NOT|DON'T|NEVER|CALL (?:YOUR|THE|A)|CONTACT YOUR|NOTIFY|TELL YOUR|SEE YOUR|IF YOU (?:MISS|FORGET|HAVE QUESTIONS)|STOP TAKING|SEEK)\b[^.;]*/g, " ");
+  const prn = /\b(AS NEEDED|IF NEEDED|WHEN NEEDED|\bPRN\b)(?:\s+(?:FOR|TO)\s+([A-Z ]+?))?(?=[.,;]|\s*\(|\s+(?:DO NOT|NOT TO|MAX|UP TO|$)|$)/.exec(sP);
   // the reason stops where the next instruction or warning starts ("for pain may cause drowsiness")
   const reason = prn?.[2]?.split(/\s+(?:MAY|DO|AVOID|TAKE|WITH|SHAKE|KEEP|REFRIGERATE|NOT|CAUTION)\b/)[0].trim().toLowerCase();
   if (prn) out.asNeeded = { value: { reason }, source: prn[0], certainty: 1 };
   else {
     // "PRN NAUSEA", or "as needed" followed by more label text: still as needed, never a fixed schedule
-    const prnShort = /\bPRN\b(?:\s+(?:FOR\s+)?([A-Z]+))?/.exec(s);
-    const loose = /\b(AS NEEDED|IF NEEDED|WHEN NEEDED|AS REQUIRED|IF REQUIRED|WHEN REQUIRED)\b/.exec(s);
+    const prnShort = /\bPRN\b(?:\s+(?:FOR\s+)?([A-Z]+))?/.exec(sP);
+    const loose = /\b(AS NEEDED|IF NEEDED|WHEN NEEDED|AS REQUIRED|IF REQUIRED|WHEN REQUIRED)\b/.exec(sP);
     // "IF PAIN", "IF NAUSEA": only when the symptom is there, never a fixed schedule
-    const ifSymptom = /\bIF (?:THERE IS |YOU HAVE )?(PAIN|NAUSEA|NAUSEOUS|ITCHING|HEADACHE|WHEEZING|ANXIOUS|ANXIETY|COUGH|DIZZY|SHORT OF BREATH|UNABLE TO SLEEP)\b/.exec(s);
+    const ifSymptom = /\bIF (?:THERE IS |YOU HAVE )?(PAIN|NAUSEA|NAUSEOUS|ITCHING|HEADACHE|WHEEZING|ANXIOUS|ANXIETY|COUGH|DIZZY|SHORT OF BREATH|UNABLE TO SLEEP)\b/.exec(sP);
     if (prnShort) out.asNeeded = { value: { reason: prnShort[1] && !/^(DO|NOT|MAX|UP)\b/.test(prnShort[1]) ? prnShort[1].toLowerCase() : undefined }, source: prnShort[0], certainty: 1 };
     else if (loose) out.asNeeded = { value: {}, source: loose[0], certainty: 1 };
     else if (ifSymptom) out.asNeeded = { value: { reason: ifSymptom[1].toLowerCase() }, source: ifSymptom[0], certainty: 1 };

@@ -648,3 +648,13 @@ describe("a range of times a day, and 'if pain'", () => {
     expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH EVERY 6 HOURS WHEN REQUIRED")).slots).toEqual([]);
   });
 });
+
+describe("a sticker line never turns a schedule into as needed", () => {
+  it("'CALL YOUR DOCTOR IF NEEDED' and 'DO NOT TAKE IF PAIN PERSISTS' leave a twice-daily schedule alone", () => {
+    for (const w of ["CALL YOUR DOCTOR IF NEEDED", "DO NOT TAKE IF PAIN PERSISTS", "IF YOU MISS A DOSE, TAKE IT AS SOON AS YOU REMEMBER"]) {
+      const d = dailyPlan(parseLabel(`METOPROLOL 25 MG TAB\nTAKE 1 TABLET BY MOUTH TWICE DAILY\n${w}\nQTY: 60`));
+      expect(d.sentence).toBe("Take 1 tablet, 2 times a day. That is 2 tablets a day.");
+    }
+    expect(dailyPlan(parseLabel("IBUPROFEN 200 MG TAB\nTAKE 1 TABLET EVERY 6 HOURS AS NEEDED FOR PAIN\nDO NOT TAKE MORE THAN 4 TABLETS IN 24 HOURS")).sentence).toBe("Take 1 tablet every 6 hours only when needed for pain. No more than 4 tablets in 24 hours.");
+  });
+});
