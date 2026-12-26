@@ -1,7 +1,27 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`every wording in the battery reads as recorded 1`] = `
-"TAKE 1 CAPSULE BY MOUTH TWICE DAILY 1 HOUR BEFORE OR 2 HOURS AFTER MEALS
+"TAKE 1 TAB PO B.I.D.
+  -> Take 1 tablet, 2 times a day. That is 2 tablets a day.
+TAKE 1 TAB PO Q.I.D.
+  -> Take 1 tablet, 4 times a day. That is 4 tablets a day.
+TAKE 1 TAB PO T.I.D. A.C.
+  -> Take 1 tablet, 3 times a day. That is 3 tablets a day.
+TAKE 1 TABLET BY MOUTH EVERY OTHER NIGHT
+  -> Take 1 tablet every other day at bedtime.
+TAKE 1 TABLET BY MOUTH EVERY OTHER DAY AT BEDTIME
+  -> Take 1 tablet every other day at bedtime.
+TAKE 1 TABLET BY MOUTH MONTHLY
+  -> REFUSED: How often to take it wasn't found.
+TAKE 1 TAB SL Q5MIN PRN CP. MAX 3 DOSES
+  -> REFUSED: How often to take it wasn't found. / The label sets a limit ClearLabel couldn't read ("max 3 doses"). Go over it with your pharmacist rather than rely on this card.
+1 GTT OU QID
+  -> REFUSED: No dosing instruction found on the label. / The amount per dose wasn't found. / How often to take it wasn't found.
+TAKE 1 TABLET AT ONSET OF HEADACHE. MAY REPEAT IN 2 HOURS
+  -> REFUSED: How often to take it wasn't found.
+TAKE 1/2 TO 1 TABLET BY MOUTH AT BEDTIME AS NEEDED
+  -> Take ½ to 1 tablet once a day at bedtime only when needed.
+TAKE 1 CAPSULE BY MOUTH TWICE DAILY 1 HOUR BEFORE OR 2 HOURS AFTER MEALS
   -> Take 1 capsule, 2 times a day. That is 2 capsules a day.
 SWISH AND SPIT 15 ML FOUR TIMES DAILY
   -> Swish and spit 15 mL, 4 times a day. That is 60 mL a day.

@@ -534,3 +534,18 @@ describe("timing and verbs a card must not lose", () => {
     expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH DAILY. DO NOT TAKE AFTER 6 PM")).sentence).toBe("Take 1 tablet, once a day.");
   });
 });
+
+describe("dotted abbreviations, every other night, minutes before a meal", () => {
+  it("B.I.D. and Q.I.D. read like BID and QID", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TAB PO B.I.D.")).sentence).toBe("Take 1 tablet, 2 times a day. That is 2 tablets a day.");
+    expect(dailyPlan(parseLabel("TAKE 1 TAB PO Q.I.D.")).perDay).toEqual({ min: 4, max: 4 });
+  });
+  it("every other night is every other day at bedtime, and a bedtime on an every-other-day label is kept", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH EVERY OTHER NIGHT")).slots).toEqual(["bedtime"]);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH EVERY OTHER DAY AT BEDTIME")).slots).toEqual(["bedtime"]);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH EVERY OTHER DAY")).slots).toEqual(["morning"]);
+  });
+  it("'30 MIN BEFORE BREAKFAST' keeps the 30 minutes", () => {
+    expect(parseLabel("TAKE 1 TABLET BY MOUTH DAILY 30 MIN BEFORE BREAKFAST").food?.value).toBe("30 minutes before breakfast");
+  });
+});

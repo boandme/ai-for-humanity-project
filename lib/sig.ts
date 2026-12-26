@@ -140,6 +140,8 @@ const SLOTS_BY_COUNT: Record<number, Slot[]> = {
 export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction" | "drug" | "quantity" | "refills" | "warnings" | "fixes"> {
   // eye and ear abbreviations on drop labels (OU both eyes, OD right, OS left; AU, AD, AS for ears) and "nares";
   // only next to drops, because OD can mean "once daily" elsewhere and AS is an English word
+  // dotted abbreviations ("B.I.D.", "Q.I.D.", "P.R.N.") read like the plain ones; the last dot stays as punctuation
+  instr = instr.replace(/\b([A-Z])\.(?=[A-Z]\.)/g, "$1").replace(/\b([A-Z])\.(?=[A-Z]\.)/g, "$1");
   const drops = /\b(?:DROPS?|GTTS?)\b/.test(instr);
   let s0 = (drops
     ? instr
@@ -176,6 +178,7 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   }
   // frequency
   const freqRules: [RegExp, (m: RegExpExecArray) => NonNullable<ParsedLabel["frequency"]>["value"], Slot[] | null][] = [
+    [/EVERY OTHER NIGHT\b|(?:EVERY OTHER DAY|\bQOD\b) (?:AT BEDTIME|AT NIGHT|\bQ?HS\b)/, () => ({ perDay: null, everyOtherDay: true, label: "every other day at bedtime" }), ["bedtime"]],
     [/EVERY OTHER DAY|\bQOD\b/, () => ({ perDay: null, everyOtherDay: true, label: "every other day" }), ["morning"]],
     // named weekdays: "EVERY MONDAY AND THURSDAY" is twice a week, never once (unless the label says "except")
     [/(?:\bON |EVERY )(?:MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY|SUNDAY)S?\b(?:,? (?:AND )?(?:MONDAY|TUESDAY|WEDNESDAY|THURSDAY|FRIDAY|SATURDAY|SUNDAY)S?\b)+/, (m) => {
@@ -316,9 +319,9 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   const dur = /FOR (\d+|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN|FOURTEEN) (DAYS?|WEEKS?|MONTHS?)|\bX ?(\d+) ?(DAYS?|WEEKS?|MONTHS?|D\b|WK\b)|UNTIL (ALL )?(GONE|FINISHED)/.exec(s);
   if (dur) out.duration = { value: dur[3] ? `for ${dur[3]} ${dur[4] === "D" ? (dur[3] === "1" ? "day" : "days") : dur[4] === "WK" ? (dur[3] === "1" ? "week" : "weeks") : dur[4].toLowerCase()}` : dur[0].toLowerCase(), source: dur[0], certainty: 1 };
   // "1 HOUR BEFORE OR 2 HOURS AFTER MEALS" is an empty-stomach rule, never just "after meals"
-  const T = "(?:\\d+|ONE|TWO|THIRTY) (?:MINUTES?|HOURS?|HRS?) (?:BEFORE|AFTER)", M = " (?:MEALS?|EATING|FOOD|A MEAL)";
+  const T = "(?:\\d+|ONE|TWO|THIRTY) (?:MINUTES?|MINS?|HOURS?|HRS?) (?:BEFORE|AFTER)", M = " (?:MEALS?|EATING|FOOD|A MEAL|BREAKFAST|LUNCH|DINNER|SUPPER)";
   const food = new RegExp(`${T}(?:${M})? OR ${T}${M}|${T}${M}|` + /(?:BEFORE|AFTER|WITH) BREAKFAST,? (?:LUNCH,? )?AND (?:DINNER|SUPPER)|WITH (FOOD|MEALS?|A MEAL|MILK|BREAKFAST|LUNCH|DINNER|SUPPER)|ON AN EMPTY STOMACH|BEFORE (MEALS|BREAKFAST|EATING)|AFTER (MEALS|EATING)|30 MINUTES BEFORE [A-Z ]+/.source).exec(s);
-  if (food) out.food = { value: food[0].toLowerCase(), source: food[0], certainty: 1 };
+  if (food) out.food = { value: food[0].toLowerCase().replace(/\bmins?\b/g, "minutes").replace(/\bhrs?\b/g, "hours").replace(/^1 minutes/, "1 minute").replace(/^1 hours/, "1 hour"), source: food[0], certainty: 1 };
   return out;
 }
 
