@@ -453,5 +453,30 @@ TAKE 10 MEQ BY MOUTH TWICE DAILY WITH FOOD
   -> Take 10 mEq, 2 times a day. That is 20 mEq a day.
      Food: with food
 TAKE 2 TABLETS (20 MEQ) BY MOUTH TWICE DAILY
-  -> Take 2 tablets, 2 times a day. That is 4 tablets a day."
+  -> Take 2 tablets, 2 times a day. That is 4 tablets a day.
+TAKE 1 TAB PO TID AC
+  -> Take 1 tablet, 3 times a day. That is 3 tablets a day.
+     Food: before meals
+TAKE 1 TAB PO BID PC
+  -> Take 1 tablet, 2 times a day. That is 2 tablets a day.
+     Food: after meals
+TAKE 1 TAB PO QID AC AND HS
+  -> Take 1 tablet, 4 times a day, before meals and at bedtime. That is 4 tablets a day.
+     Food: before meals
+TAKE 1 TAB PO TID AC HS
+  -> REFUSED: The label's times of day don't match how often it says ("3 times a day, at bedtime"). ClearLabel won't pick one, so go over it with your pharmacist.
+     Food: before meals
+TAKE 1 TAB PO AC
+  -> REFUSED: How often to take it wasn't found.
+INJECT 10 UNITS UNDER THE SKIN AT BEDTIME
+  -> Inject 10 units, once a day at bedtime.
+INJECT 20 UNITS UNDER THE SKIN TWICE DAILY BEFORE BREAKFAST AND DINNER
+  -> Inject 20 units, 2 times a day. That is 40 units a day.
+     Food: before breakfast and dinner
+INJECT 40 MG SUBQ EVERY 14 DAYS
+  -> REFUSED: How often to take it wasn't found.
+TAKE 1 TAB QWK
+  -> REFUSED: How often to take it wasn't found.
+TAKE 1 TAB PO WEEKLY ON FRIDAYS
+  -> Take 1 tablet once a week, on Friday."
 `;

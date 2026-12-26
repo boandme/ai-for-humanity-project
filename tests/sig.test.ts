@@ -710,4 +710,14 @@ describe("a count and times of day that disagree", () => {
     expect(daysInBottle(p, d)).toBeNull();
     expect(parseLabel("VITAMIN B-12 1000 MCG\nTAKE 1 TABLET BY MOUTH DAILY").drug?.value.name).toBe("VITAMIN B-12");
   });
+
+  it("reads AC and PC after a count as the food rule; QID AC AND HS is four times a day, TID AC HS still disagrees", () => {
+    expect(parseLabel("TAKE 1 TAB PO TID AC").food?.value).toBe("before meals");
+    expect(parseLabel("TAKE 1 TAB PO BID PC").food?.value).toBe("after meals");
+    expect(parseLabel("TAKE 1 TABLET BY MOUTH TID ACCORDING TO PAIN").food).toBeUndefined();
+    const q = dailyPlan(parseLabel("TAKE 1 TAB PO QID AC AND HS"));
+    expect(q.ok).toBe(true);
+    expect(q.slots).toEqual(["morning", "midday", "evening", "bedtime"]);
+    expect(dailyPlan(parseLabel("TAKE 1 TAB PO TID AC HS")).ok).toBe(false);
+  });
 });
