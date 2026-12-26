@@ -153,7 +153,7 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   if ((s0.match(dayRe) ?? []).length >= 2) s0 = s0.replace(dayRe, (d) => DAYS[d]);
   const s = s0;
   const out: ReturnType<typeof parseInstruction> = {};
-  const verb = /\b(TAKE|INHALE|INSTILL|APPLY|USE|CHEW|DISSOLVE|PLACE|INSERT|INJECT|SPRAY|SWISH|DRINK|GIVE)\b/.exec(s);
+  const verb = /\b(TAKE|INHALE|INSTILL|APPLY|USE|CHEW|DISSOLVE|PLACE|INSERT|INJECT|SPRAY|SWISH AND (?:SPIT|SWALLOW)|SWISH|DRINK|GIVE|PUT)\b/.exec(s);
   if (verb) out.verb = { value: verb[1].toLowerCase(), source: verb[0], certainty: 1 };
   const afterVerb = verb ? s.slice(verb.index + verb[0].length) : s;
   const amt = parseAmount(afterVerb.slice(0, 40));
@@ -270,6 +270,8 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
         delete out.slots;
       }
     }
+    else if (times.length === 1 && !window && out.frequency?.value.perDay === 1 && out.frequency.value.label === "once a day")
+      out.frequency = { ...out.frequency, value: { ...out.frequency.value, label: `once a day at ${times[0]}` } };
   }
   // a second amount or a second step ("1 tablet in the morning and 2 at bedtime", "3 on day 1, then 2 daily", a taper)
   const multi = /\bTHEN\b(?! (?:STOP|DISCONTINUE)\b)|\bAND (?:AS|IF|WHEN) NEEDED\b|\b(?:EXTRA|ADDITIONAL|ANOTHER) (?:TABLETS?|CAPSULES?|DOSES?|PUFFS?)\b|\bEXCEPT\b|\bON DAYS? \d|\bDAY \d+\b(?! HOURS?\b)|\bTAPER|(?<!NOT )\bDECREASE|(?<!NOT )\bINCREASE|(?<!\b(?:\d+|ONE|TWO|THREE|FOUR) )\b(?:AND|PLUS)\s+(?:\d+(?:\/\d+)?|ONE|TWO|THREE|FOUR|HALF)\s+(?:TABLETS?|TABS?|CAPSULES?|CAPS?|PUFFS?|DROPS?|ML|UNITS?|SPRAYS?)\b/.exec(s);
@@ -313,7 +315,9 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   }
   const dur = /FOR (\d+|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN|FOURTEEN) (DAYS?|WEEKS?|MONTHS?)|\bX ?(\d+) ?(DAYS?|WEEKS?|MONTHS?|D\b|WK\b)|UNTIL (ALL )?(GONE|FINISHED)/.exec(s);
   if (dur) out.duration = { value: dur[3] ? `for ${dur[3]} ${dur[4] === "D" ? (dur[3] === "1" ? "day" : "days") : dur[4] === "WK" ? (dur[3] === "1" ? "week" : "weeks") : dur[4].toLowerCase()}` : dur[0].toLowerCase(), source: dur[0], certainty: 1 };
-  const food = /(?:BEFORE|AFTER|WITH) BREAKFAST,? (?:LUNCH,? )?AND (?:DINNER|SUPPER)|WITH (FOOD|MEALS?|A MEAL|MILK|BREAKFAST|LUNCH|DINNER|SUPPER)|ON AN EMPTY STOMACH|BEFORE (MEALS|BREAKFAST|EATING)|AFTER (MEALS|EATING)|30 MINUTES BEFORE [A-Z ]+/.exec(s);
+  // "1 HOUR BEFORE OR 2 HOURS AFTER MEALS" is an empty-stomach rule, never just "after meals"
+  const T = "(?:\\d+|ONE|TWO|THIRTY) (?:MINUTES?|HOURS?|HRS?) (?:BEFORE|AFTER)", M = " (?:MEALS?|EATING|FOOD|A MEAL)";
+  const food = new RegExp(`${T}(?:${M})? OR ${T}${M}|${T}${M}|` + /(?:BEFORE|AFTER|WITH) BREAKFAST,? (?:LUNCH,? )?AND (?:DINNER|SUPPER)|WITH (FOOD|MEALS?|A MEAL|MILK|BREAKFAST|LUNCH|DINNER|SUPPER)|ON AN EMPTY STOMACH|BEFORE (MEALS|BREAKFAST|EATING)|AFTER (MEALS|EATING)|30 MINUTES BEFORE [A-Z ]+/.source).exec(s);
   if (food) out.food = { value: food[0].toLowerCase(), source: food[0], certainty: 1 };
   return out;
 }
@@ -346,11 +350,11 @@ export function parseLabel(raw: string): ParsedLabel {
     .filter(Boolean);
   // instruction: from the first line starting with a dosing verb up to the next field-like line
   let instruction: string | null = null;
-  const verbRe = /^(TAKE|INHALE|INSTILL|APPLY|USE|CHEW|DISSOLVE|PLACE|INSERT|INJECT|SPRAY|SWISH|DRINK|GIVE)\b/;
+  const verbRe = /^(TAKE|INHALE|INSTILL|APPLY|USE|CHEW|DISSOLVE|PLACE|INSERT|INJECT|SPRAY|SWISH|DRINK|GIVE|PUT)\b/;
   const fieldRe = /^(QTY|QUANTITY|REFILLS?|RX|DR\.?|PRESCRIBER|DATE|FILLED|DISCARD|EXP|NDC|MFG|PHARMACIST|USE BEFORE|ORIGINAL)/;
   // stickers also start with verbs ("TAKE WITH FOOD", "USE CAUTION WHEN DRIVING", "USE BEFORE 12/01/2027"):
   // prefer the first verb line that gives an amount right after the verb
-  const amountNext = /^[A-Z]+\s+(?:\d|ONE\b|TWO\b|THREE\b|FOUR\b|FIVE\b|HALF\b|ONE-HALF\b|A\s+(?:THIN|SMALL|PEA))/;
+  const amountNext = /^(?:SWISH AND (?:SPIT|SWALLOW)|[A-Z]+)\s+(?:\d|ONE\b|TWO\b|THREE\b|FOUR\b|FIVE\b|HALF\b|ONE-HALF\b|A\s+(?:THIN|SMALL|PEA))/;
   const sticker = /^(?:TAKE WITH|USE CAUTION|USE BEFORE|TAKE ON AN EMPTY)/;
   let i0 = lines.findIndex((l) => verbRe.test(l) && amountNext.test(l));
   if (i0 < 0) i0 = lines.findIndex((l) => verbRe.test(l) && !sticker.test(l));
@@ -387,7 +391,7 @@ export function parseLabel(raw: string): ParsedLabel {
   // ("REMAIN UPRIGHT FOR 30 MINUTES", "DO NOT TAKE WITH OTHER NSAIDS"); limits with a number are read elsewhere
   for (const sent of text.split(/\n+|(?<=[A-Z)])\.\s+/)) {
     const t = sent.trim().replace(/\.$/, "");
-    if (!/^(?:DO NOT|DON'T|AVOID|MAY CAUSE|REMAIN|STAY|KEEP|STORE|USE CAUTION|CAUTION|CALL YOUR|IMPORTANT|PROTECT FROM|SEE ATTACHED|MAY BE HABIT|REMOVE|ROTATE|WASH HANDS|WAIT)/.test(t)) continue;
+    if (!/^(?:DO NOT|DON'T|AVOID|MAY CAUSE|REMAIN|STAY|KEEP|STORE|USE CAUTION|CAUTION|CALL YOUR|IMPORTANT|PROTECT FROM|SEE ATTACHED|MAY BE HABIT|REMOVE|ROTATE|WASH HANDS|WAIT|RINSE)/.test(t)) continue;
     if (WARNINGS.some(([re]) => re.test(t))) continue;
     if (/\d+\s*(?:TABLETS?|TABS?|CAPSULES?|CAPS?|DOSES?|PUFFS?|ML|MG)\b|EXCEED|MORE THAN|KEEP OUT OF (THE )?REACH|KEEP ALL MEDICINE/.test(t)) continue;
     const w = t.charAt(0) + t.slice(1).toLowerCase().replace(/\bnsaids\b/g, "NSAIDs");

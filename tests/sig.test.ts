@@ -517,3 +517,20 @@ describe("a choice of meals", () => {
     expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH WITH DINNER")).slots).toEqual(["evening"]);
   });
 });
+
+describe("timing and verbs a card must not lose", () => {
+  it("an empty-stomach rule in hours is kept whole, never just 'after meals'", () => {
+    expect(parseLabel("TAKE 1 CAPSULE BY MOUTH TWICE DAILY 1 HOUR BEFORE OR 2 HOURS AFTER MEALS").food?.value).toBe("1 hour before or 2 hours after meals");
+    expect(parseLabel("TAKE 1 TABLET BY MOUTH DAILY 2 HOURS AFTER MEALS").food?.value).toBe("2 hours after meals");
+    expect(parseLabel("TAKE 1 TABLET 30 MINUTES BEFORE BREAKFAST").food?.value).toBe("30 minutes before breakfast");
+  });
+  it("swish and spit keeps 'and spit'; PUT is a dosing verb; a rinse line is kept", () => {
+    expect(dailyPlan(parseLabel("SWISH AND SPIT 15 ML FOUR TIMES DAILY")).sentence).toMatch(/^Swish and spit 15 mL/);
+    expect(dailyPlan(parseLabel("PUT 2 DROPS IN RIGHT EAR 3 TIMES DAILY")).ok).toBe(true);
+    expect(parseLabel("INHALE 1 PUFF TWICE DAILY. RINSE MOUTH AFTER USE").warnings).toContain("Rinse mouth after use");
+  });
+  it("a single clock time is said, unless it bounds a window", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH DAILY AT 8 PM")).sentence).toBe("Take 1 tablet, once a day at 8 PM.");
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH DAILY. DO NOT TAKE AFTER 6 PM")).sentence).toBe("Take 1 tablet, once a day.");
+  });
+});

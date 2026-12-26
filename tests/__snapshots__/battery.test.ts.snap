@@ -1,7 +1,27 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`every wording in the battery reads as recorded 1`] = `
-"TAKE 1 TABLET BY MOUTH EVERY OTHER DAY
+"TAKE 1 CAPSULE BY MOUTH TWICE DAILY 1 HOUR BEFORE OR 2 HOURS AFTER MEALS
+  -> Take 1 capsule, 2 times a day. That is 2 capsules a day.
+SWISH AND SPIT 15 ML FOUR TIMES DAILY
+  -> Swish and spit 15 mL, 4 times a day. That is 60 mL a day.
+PUT 2 DROPS IN RIGHT EAR 3 TIMES DAILY FOR 7 DAYS
+  -> Put 2 drops in the right ear, 3 times a day. That is 6 drops a day.
+TAKE 1 TABLET BY MOUTH DAILY AT 8 PM
+  -> Take 1 tablet, once a day at 8 PM.
+INHALE 1 PUFF TWICE DAILY. RINSE MOUTH AFTER USE
+  -> Inhale 1 puff, 2 times a day. That is 2 puffs a day.
+TAKE 1 TEASPOONFUL BY MOUTH TWICE DAILY
+  -> Take 1 teaspoon, 2 times a day. That is 2 teaspoons a day.
+INJECT 20 UNITS SUBCUTANEOUSLY TWICE DAILY BEFORE MEALS
+  -> Inject 20 units, 2 times a day. That is 40 units a day.
+TAKE 1 TABLET BY MOUTH EVERY MORNING AND 2 TABLETS EVERY EVENING
+  -> REFUSED: The label has more than one step or amount ("and 2 tablets"). ClearLabel won't fold that into one daily plan, so go over it with your pharmacist.
+APPLY A THIN LAYER TO AFFECTED AREA TWICE DAILY
+  -> REFUSED: The amount per dose wasn't found.
+TAKE 2 CAPSULES BY MOUTH THREE TIMES DAILY WITH MEALS AND 1 CAPSULE WITH SNACKS
+  -> REFUSED: The label has more than one step or amount ("and 1 capsule"). ClearLabel won't fold that into one daily plan, so go over it with your pharmacist.
+TAKE 1 TABLET BY MOUTH EVERY OTHER DAY
   -> Take 1 tablet every other day.
 TAKE 1 TABLET BY MOUTH AT BEDTIME AS NEEDED FOR SLEEP
   -> Take 1 tablet once a day at bedtime only when needed for sleep.
