@@ -1,7 +1,23 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`every wording in the battery reads as recorded 1`] = `
-"TAKE 1,000 MG BY MOUTH DAILY
+"TAKE 1 TABLET BY MOUTH TWICE-DAILY
+  -> Take 1 tablet, 2 times a day. That is 2 tablets a day.
+TAKE1 TABLET BY MOUTH DAILY
+  -> Take 1 tablet, once a day.
+TAKE 1 TABLET BY MOUTH EVERY8 HOURS
+  -> Take 1 tablet, every 8 hours. That is 3 tablets a day.
+TAKE 1 TABLET BY MOUTH Q 8 HOURS
+  -> Take 1 tablet, every 8 hours. That is 3 tablets a day.
+TAKE 1 TABLET BY MOUTH 2X DAY
+  -> REFUSED: How often to take it wasn't found.
+Take 1 Tablet By Mouth Twice A Day
+  -> Take 1 tablet, 2 times a day. That is 2 tablets a day.
+TAKE 1 TABLET BY MOUTH 3 TIMES DAILY (EVERY 8 HOURS)
+  -> Take 1 tablet, every 8 hours. That is 3 tablets a day.
+TAKE 1 TABLET PO Q.D.
+  -> Take 1 tablet, once a day.
+TAKE 1,000 MG BY MOUTH DAILY
   -> Take 1000 mg, once a day.
 TAKE 1000MG BY MOUTH DAILY
   -> Take 1000 mg, once a day.

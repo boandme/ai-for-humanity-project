@@ -4,6 +4,14 @@ import { parseLabel, dailyPlan } from "@/lib/sig";
 // Real-world instruction wordings and what the card says for each (or why it refuses). A change in any line is a
 // change in what someone is told to take, so it has to be looked at, not just re-recorded.
 const LABELS = [
+  "TAKE 1 TABLET BY MOUTH TWICE-DAILY",
+  "TAKE1 TABLET BY MOUTH DAILY",
+  "TAKE 1 TABLET BY MOUTH EVERY8 HOURS",
+  "TAKE 1 TABLET BY MOUTH Q 8 HOURS",
+  "TAKE 1 TABLET BY MOUTH 2X DAY",
+  "Take 1 Tablet By Mouth Twice A Day",
+  "TAKE 1 TABLET BY MOUTH 3 TIMES DAILY (EVERY 8 HOURS)",
+  "TAKE 1 TABLET PO Q.D.",
   "TAKE 1,000 MG BY MOUTH DAILY",
   "TAKE 1000MG BY MOUTH DAILY",
   "TAKE 2.5MG BY MOUTH DAILY",

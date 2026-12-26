@@ -89,6 +89,7 @@ export function cleanOcr(text: string): { text: string; fixes: string[] } {
     fixes.push(`read "${m.trim()}" as "${v} 1"`);
     return `${v} 1 `;
   });
+  t = t.replace(/\b(TAKE|USE|GIVE|INHALE|INSTILL|APPLY|CHEW|INSERT|INJECT)(\d)/g, "$1 $2");
   // thousands written with a comma ("1,000 MG") are one number, never 1
   t = t.replace(/\b(\d{1,3}),(\d{3})\b(?!,\d)/g, "$1$2");
   // a number written without its leading zero (".5 ML", ".25 MG") is 0.5, never 5
@@ -152,6 +153,8 @@ const SLOTS_BY_COUNT: Record<number, Slot[]> = {
 export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction" | "drug" | "quantity" | "refills" | "warnings" | "fixes"> {
   // eye and ear abbreviations on drop labels (OU both eyes, OD right, OS left; AU, AD, AS for ears) and "nares";
   // only next to drops, because OD can mean "once daily" elsewhere and AS is an English word
+  // OCR and typing slips: "TWICE-DAILY", "TAKE1 TABLET", "EVERY8 HOURS"
+  instr = instr.replace(/\b(TWICE|ONCE|THREE TIMES|FOUR TIMES|TIMES)-(DAILY|A DAY)\b/g, "$1 $2").replace(/\b(TAKE|USE|GIVE|INHALE|INSTILL|APPLY|EVERY|CHEW|INSERT|INJECT)(\d)/g, "$1 $2");
   // a number glued to its unit ("2.5MG", "10CC", "1TAB") reads like one with a space
   instr = instr.replace(/\b(\d+(?:\.\d+)?)(MG|MCG|MLS?|CCS?|G|UNITS?|TABS?|TABLETS?|CAPS?|CAPSULES?|PUFFS?|DROPS?|TSP|TBSP)\b/g, "$1 $2");
   // dotted abbreviations ("B.I.D.", "Q.I.D.", "P.R.N.") read like the plain ones; the last dot stays as punctuation
@@ -208,7 +211,7 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
       const n = WORD_NUM[m[1]] ?? Number(m[1]);
       return { perDay: null, label: `every ${n} days` };
     }, null],
-    [/EVERY (\d+|TWO|THREE|FOUR|FIVE|SIX|EIGHT|TWELVE) ?(?:(?:TO|-|OR) ?(\d+|THREE|FOUR|FIVE|SIX|EIGHT|TWELVE) ?)?(?:HOURS?|HRS?)\b|\bQ ?(\d+)(?:-(\d+))? ?(?:H|HRS?)\b/, (m) => {
+    [/EVERY (\d+|TWO|THREE|FOUR|FIVE|SIX|EIGHT|TWELVE) ?(?:(?:TO|-|OR) ?(\d+|THREE|FOUR|FIVE|SIX|EIGHT|TWELVE) ?)?(?:HOURS?|HRS?)\b|\bQ ?(\d+)(?:-(\d+))? ?(?:H|HRS?|HOURS?)\b/, (m) => {
       const n = (x: string) => WORD_NUM[x] ?? Number(x);
       const h = n(m[1] ?? m[3]);
       const hMax = m[2] ?? m[4] ? n(m[2] ?? m[4]) : undefined;

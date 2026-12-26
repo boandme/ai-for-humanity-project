@@ -604,3 +604,12 @@ describe("how numbers and units are written", () => {
     expect(dailyPlan(parseLabel("GIVE 1 DROPPERFUL BY MOUTH DAILY")).sentence).toBe("Give 1 dropperful, once a day.");
   });
 });
+
+describe("typing and OCR slips in the timing", () => {
+  it("TWICE-DAILY, TAKE1, EVERY8 HOURS and Q 8 HOURS are read", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH TWICE-DAILY")).perDay).toEqual({ min: 2, max: 2 });
+    expect(dailyPlan(parseLabel("TAKE1 TABLET BY MOUTH DAILY")).ok).toBe(true);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH EVERY8 HOURS")).perDay).toEqual({ min: 3, max: 3 });
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH Q 8 HOURS")).perDay).toEqual({ min: 3, max: 3 });
+  });
+});
