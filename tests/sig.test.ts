@@ -734,4 +734,12 @@ describe("a count and times of day that disagree", () => {
     expect(dailyPlan(parseLabel("TAKE 1 TAB PO Q6H W.A.")).ok).toBe(false);
     expect(dailyPlan(parseLabel("TAKE 1 TAB PO Q6H")).ok).toBe(true);
   });
+
+  it("one slipped letter doesn't drop a food rule or a time: 'WlTH FOOD', 'BEDT1ME', 'HOUR5'", () => {
+    const w = parseLabel("TAKE 1 TABLET BY MOUTH DAILY WlTH FOOD");
+    expect(w.food?.value).toBe("with food");
+    expect(w.fixes).toContain('read "WLTH" as "WITH"');
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH AT BEDT1ME")).sentence).toBe("Take 1 tablet, once a day at bedtime.");
+    expect(parseLabel("TAKE 1 TABLET BY MOUTH EVERY 6 HOUR5").fixes).toContain('read "HOUR5" as "HOURS"');
+  });
 });

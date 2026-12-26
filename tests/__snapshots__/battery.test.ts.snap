@@ -512,5 +512,18 @@ APPLY 2 GRAMS TO AFFECTED AREA 4 TIMES DAILY
 USE 1 APPLICATORFUL VAGINALLY AT BEDTIME FOR 7 DAYS
   -> Use 1 application, once a day at bedtime.
 CHANGE PATCH TWICE WEEKLY
-  -> REFUSED: No dosing instruction found on the label. / The amount per dose wasn't found. / How often to take it wasn't found."
+  -> REFUSED: No dosing instruction found on the label. / The amount per dose wasn't found. / How often to take it wasn't found.
+TAKE 1 TABLET BY MOUTH DAILY WlTH FOOD
+  -> Take 1 tablet, once a day.
+     Food: with food
+TAKE 1 TABLET BY MOUTH AT BEDT1ME
+  -> Take 1 tablet, once a day at bedtime.
+TAKE 1 TABLET BY MOUTH EVERY 6 HOUR5
+  -> Take 1 tablet, every 6 hours. That is 4 tablets a day.
+TAKE 1 TABLET BY MOUTH AS NEEOED
+  -> REFUSED: How often to take it wasn't found.
+TAKE 1 TABLET BY MOUTH EVERY 1Z HOURS
+  -> REFUSED: How often to take it wasn't found.
+TAKE 1 TABLET BY MOUTH DAI LY
+  -> REFUSED: How often to take it wasn't found."
 `;

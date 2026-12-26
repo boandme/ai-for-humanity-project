@@ -112,10 +112,12 @@ export function cleanOcr(text: string): { text: string; fixes: string[] } {
   const WORD_FIXES: [RegExp, string][] = [
     [/\bTW[1IL|!]CE\b/g, "TWICE"], [/\bDA[1IL|!][1IL|!]Y\b/g, "DAILY"], [/\bH[0O]URS?\b/g, "HOURS"], [/\bM[0O]UTH\b/g, "MOUTH"],
     [/\bTAB[1IL|!]ETS?\b/g, "TABLET"], [/\bT[1IL|!]MES\b/g, "TIMES"], [/\bN[1IL|!]GHT\b/g, "NIGHT"], [/\bM[0O]RN[1IL|!]NG\b/g, "MORNING"],
+    // a food rule must not vanish because of one slipped letter ("WLTH FOOD"); "HOUR5", "BEDT1ME", "NEEOED"
+    [/\bW[1IL|!]TH\b/g, "WITH"], [/\bH[0O]UR5\b/g, "HOURS"], [/\bBEDT[1IL|!]ME\b/g, "BEDTIME"], [/\bNEE[O0]ED\b/g, "NEEDED"],
   ];
   for (const [re, word] of WORD_FIXES) {
     t = t.replace(re, (m) => {
-      const fixed = word === "TABLET" && /S$/.test(m) ? "TABLETS" : word === "HOURS" && !/S$/.test(m) ? "HOUR" : word;
+      const fixed = word === "TABLET" && /S$/.test(m) ? "TABLETS" : word === "HOURS" && !/[S5]$/.test(m) ? "HOUR" : word;
       if (m !== fixed) fixes.push(`read "${m}" as "${fixed}"`);
       return fixed;
     });
