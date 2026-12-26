@@ -554,5 +554,21 @@ TAKE 1 TABLET EVERY 3 HOURS AS NEEDED
 TAKE 1 TABLET FIVE TIMES DAILY
   -> REFUSED: How often to take it wasn't found.
 TAKE ONE TO TWO TABLETS BY MOUTH EVERY 6 HOURS AS NEEDED
-  -> Take 1 to 2 tablets every 6 hours only when needed."
+  -> Take 1 to 2 tablets every 6 hours only when needed.
+TAKE 1 TABLET BY MOUTH DAILY AT 0800 AND 2000
+  -> Take 1 tablet, 2 times a day, at 8 AM and 8 PM. That is 2 tablets a day.
+TAKE 1 TABLET BY MOUTH DAILY AT 8:00 AND 20:00
+  -> Take 1 tablet, 2 times a day, at 8 AM and 8 PM. That is 2 tablets a day.
+TAKE 1 TABLET BY MOUTH DAILY AT 0800, 1400 AND 2000
+  -> Take 1 tablet, 3 times a day, at 8 AM, 2 PM and 8 PM. That is 3 tablets a day.
+TAKE 1 TABLET BY MOUTH DAILY AT MIDNIGHT
+  -> Take 1 tablet, once a day at 12 AM.
+TAKE 1 TABLET BY MOUTH ONCE DAILY AT 8 AM AND 8 PM
+  -> REFUSED: How often to take it wasn't found.
+TAKE 1 TABLET BY MOUTH DAILY AND 1000 MG AT BEDTIME
+  -> REFUSED: The label has more than one step or amount ("1000 mg"). ClearLabel won't fold that into one daily plan, so go over it with your pharmacist.
+TAKE 1 TABLET BY MOUTH DAILY AT 8:00
+  -> Take 1 tablet, once a day.
+TAKE 2 TABLETS (1000 MG) BY MOUTH DAILY
+  -> Take 2 tablets, once a day."
 `;

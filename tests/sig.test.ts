@@ -761,4 +761,13 @@ describe("a count and times of day that disagree", () => {
     for (const h of [4, 6, 8, 12, 24]) expect(dailyPlan(parseLabel(`TAKE 1 TABLET EVERY ${h} HOURS`)).ok).toBe(true);
     expect(dailyPlan(parseLabel("TAKE 1 TABLET EVERY 3 HOURS AS NEEDED")).ok).toBe(true);
   });
+
+  it("24-hour times, midnight, 'once daily' with two times, and a second amount in mg", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH DAILY AT 0800 AND 2000")).sentence).toBe("Take 1 tablet, 2 times a day, at 8 AM and 8 PM. That is 2 tablets a day.");
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH DAILY AT 8:00 AND 20:00")).perDay).toEqual({ min: 2, max: 2 });
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH DAILY AT MIDNIGHT")).slots).toEqual(["bedtime"]);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH ONCE DAILY AT 8 AM AND 8 PM")).ok).toBe(false);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH DAILY AND 1000 MG AT BEDTIME")).ok).toBe(false);
+    expect(dailyPlan(parseLabel("TAKE 1000 MG BY MOUTH DAILY")).sentence).toBe("Take 1000 mg, once a day.");
+  });
 });

@@ -167,6 +167,18 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   // a number glued to its unit ("2.5MG", "10CC", "1TAB") reads like one with a space
   instr = instr.replace(/\b(\d+(?:\.\d+)?)(MG|MCG|MEQ|MLS?|CCS?|G|UNITS?|TABS?|TABLETS?|CAPS?|CAPSULES?|PUFFS?|DROPS?|TSP|TBSP)\b/g, "$1 $2");
   // "Q4H WA" is "every 4 hours while awake", which depends on someone's waking hours
+  // 24-hour clock times ("AT 0800 AND 2000", "8:00 AND 20:00") read as AM and PM, so the second dose isn't lost;
+  // only a time after AT, AND, & or a comma, never a strength ("1000 MG")
+  {
+    const T = /(?<=\b(?:AT|AND)\s+|&\s*|,\s*)([01]?\d|2[0-4])(:?)([0-5]\d)(?:\s?(?:HOURS|HRS|H)\b)?(?!\s?(?:AM|PM|A\.M|P\.M|MG|MCG|MEQ|ML|G\b|UNITS?|TABS?|TABLETS?|CAPS?|%|\d))/g;
+    const toks = [...instr.matchAll(T)];
+    const is24 = toks.some((m) => (m[2] === "" && m[1].length === 2) || Number(m[1]) >= 13 || (m[1].length === 2 && m[1].startsWith("0")));
+    if (is24) instr = instr.replace(T, (_m, h: string, _c, mm: string) => {
+      const H = Number(h) % 24;
+      return `${H % 12 === 0 ? 12 : H % 12}${mm !== "00" ? ":" + mm : ""} ${H < 12 ? "AM" : "PM"}`;
+    });
+  }
+  instr = instr.replace(/\bAT MIDNIGHT\b/g, "AT 12 AM");
   // "QID AC AND HS" is the usual four: before the three meals and at bedtime ("TID AC HS" still disagrees)
   instr = instr.replace(/\bQID\s+A\.?C\.?(?: AND| &)? (?:Q?HS|AT BEDTIME)\b/g, "BEFORE MEALS AND AT BEDTIME");
   // dotted abbreviations ("B.I.D.", "Q.I.D.", "P.R.N.") read like the plain ones; the last dot stays as punctuation
@@ -319,7 +331,9 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
       const n = times.length;
       const label = `${n === 2 ? "2 times" : `${n} times`} a day, at ${times.slice(0, -1).join(", ")} and ${times[n - 1]}`;
       const pd = out.frequency?.value.perDay;
-      if (!out.frequency || pd === 1 || pd === n) {
+      // "ONCE DAILY AT 8 AM AND 8 PM" says once: the times and the count disagree (plain "DAILY" does not)
+      const saysOnce = /\bONCE (?:A |PER |EACH )?(?:DAY|DAILY)\b|\bQD\b|\b(?:1|ONE) TIME (?:A |PER |EACH )?(?:DAY|DAILY)\b/.test(s);
+      if (!out.frequency || (pd === 1 && !saysOnce) || pd === n) {
         out.frequency = { value: { perDay: n, label }, source: times.join(" "), certainty: 1 };
         const sl = [...new Set(times.map((t) => slot(hour(t))))];
         out.slots = { value: SLOT_ORDER.filter((x) => sl.includes(x)), source: times.join(" "), certainty: sl.length === n ? 1 : 0.6 };
@@ -340,7 +354,7 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   else {
     // a second dose amount later in the instruction ("ALTERNATING WITH 2 TABLETS", "DAILY, 2 TABLETS ON SUNDAY") is a second step;
     // limits ("MAX 6 TABLETS", "NOT TO EXCEED 4 TABLETS"), quantities and amounts in brackets are not
-    const AMT = /\b(?:\d+(?:\.\d+)?|\d+\/\d+|ONE|TWO|THREE|FOUR|HALF)\s+(?:TABLETS?|TABS?|CAPSULES?|CAPS?|PUFFS?|DROPS?|ML|UNITS?|SPRAYS?|TEASPOONS?|TSP)\b/g;
+    const AMT = /\b(?:\d+(?:\.\d+)?|\d+\/\d+|ONE|TWO|THREE|FOUR|HALF)\s+(?:TABLETS?|TABS?|CAPSULES?|CAPS?|PUFFS?|DROPS?|ML|MG|MCG|MEQ|G|GRAMS?|UNITS?|SPRAYS?|TEASPOONS?|TSP)\b/g;
     const hits = [...s.matchAll(AMT)].filter((m) => {
       const before = s.slice(Math.max(0, m.index! - 30), m.index!);
       return !/(MAX(?:IMUM)?|EXCEED|MORE THAN|UP TO|LIMIT|QTY|QUANTITY|DISPENSE|#)[^.;]*$/.test(before) && !/\([^)]*$/.test(before) && !/^\s*(?:IN|PER|A|EVERY)\s+(?:24|DAY)/.test(s.slice(m.index! + m[0].length));
