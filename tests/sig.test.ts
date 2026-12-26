@@ -465,3 +465,12 @@ describe("eye and ear abbreviations on drop labels", () => {
     expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH AS NEEDED FOR PAIN EVERY 6 HOURS")).ok).toBe(true);
   });
 });
+
+describe("HRS and spaced Q-hours", () => {
+  it("are read as hours", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH EVERY 12 HRS")).perDay).toEqual({ min: 2, max: 2 });
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH EVERY 6HRS PRN")).sentence).toBe("Take 1 tablet every 6 hours only when needed.");
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH Q 12 H")).perDay).toEqual({ min: 2, max: 2 });
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET EVERY 6 HOURS AS NEEDED. NOT TO EXCEED 4 TABLETS IN 24 HRS")).sentence).toContain("No more than 4 tablets in 24 hours");
+  });
+});

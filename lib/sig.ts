@@ -186,7 +186,7 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
       const n = WORD_NUM[m[1]] ?? Number(m[1]);
       return { perDay: null, label: `every ${n} days` };
     }, null],
-    [/EVERY (\d+|TWO|THREE|FOUR|FIVE|SIX|EIGHT|TWELVE) ?(?:(?:TO|-|OR) ?(\d+|THREE|FOUR|FIVE|SIX|EIGHT|TWELVE) ?)?HOURS?|\bQ(\d+)(?:-(\d+))?H\b/, (m) => {
+    [/EVERY (\d+|TWO|THREE|FOUR|FIVE|SIX|EIGHT|TWELVE) ?(?:(?:TO|-|OR) ?(\d+|THREE|FOUR|FIVE|SIX|EIGHT|TWELVE) ?)?(?:HOURS?|HRS?)\b|\bQ ?(\d+)(?:-(\d+))? ?(?:H|HRS?)\b/, (m) => {
       const n = (x: string) => WORD_NUM[x] ?? Number(x);
       const h = n(m[1] ?? m[3]);
       const hMax = m[2] ?? m[4] ? n(m[2] ?? m[4]) : undefined;
