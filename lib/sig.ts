@@ -381,16 +381,16 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   }
   // a daily limit, in the ways labels word it: "DO NOT EXCEED 4 TABLETS IN 24 HOURS", "MAX 6 TABLETS/DAY", "(MAX 6/DAY)",
   // "MAXIMUM 6 TABLETS DAILY", "NOT TO EXCEED 6 IN 24 HRS", "DO NOT TAKE MORE THAN 6", "MAX DAILY DOSE 6 TABLETS"
-  const LIM = "(?:DO NOT EXCEED|NOT TO EXCEED|DO NOT TAKE MORE THAN|DO NOT USE MORE THAN|NO MORE THAN|MAXIMUM(?: OF)?|MAX(?:IMUM)?:?|UP TO)";
+  const LIM = "(?:DO NOT EXCEED|NOT TO EXCEED|DO NOT TAKE MORE THAN|DO NOT USE MORE THAN|NO MORE THAN|NOT MORE THAN|MAXIMUM(?: OF)?|MAX(?: OF)?:?|LIMIT(?: OF)?:?|UP TO)";
   const UNIT = "(TABLETS?|TABS?|CAPSULES?|CAPS?|DOSES?|TIMES|PUFFS?|SPRAYS?|DROPS?|PATCH(?:ES)?|ML|MG|LOZENGES?|PACKETS?)?";
-  const PERIOD = "(?:\\s*(?:IN|PER|EVERY|A|\\/)\\s*(?:24 ?(?:HOURS?|HRS?)|DAY)|\\s+DAILY|\\s+A DAY)";
+  const PERIOD = "(?:\\s*(?:IN|PER|EVERY|A|\\/)\\s*(?:A\\s+)?(?:24 ?(?:HOURS?|HRS?|H)|DAY)|\\s+DAILY|\\s+A DAY)";
   const max = new RegExp(`${LIM}\\s+(\\d+)\\s*${UNIT}${PERIOD}`).exec(sFull) ?? new RegExp(`MAX(?:IMUM)? DAILY DOSE:?\\s+(\\d+)\\s*${UNIT}`).exec(sFull);
   if (max) {
     out.maxPerDay = { value: Number(max[1]), source: max[0], certainty: 1 };
     const u = max[2];
     if (u) out.maxUnit = /^TIMES|^DOSE/.test(u) ? "doses" : /^TAB/.test(u) ? "tablets" : /^CAP/.test(u) ? "capsules" : /^ML/.test(u) ? "mL" : /^MG/.test(u) ? "mg" : /^MEQ/.test(u) ? "mEq" : /^PATCH/.test(u) ? "patches" : u.toLowerCase().replace(/s?$/, "s");
   } else {
-    const lim = /\b(?:MAX(?:IMUM)?|EXCEED|NO MORE THAN|MORE THAN|UP TO)\b[^.;)]*/.exec(sFull);
+    const lim = /\b(?:MAX(?:IMUM)?|EXCEED|NO MORE THAN|MORE THAN|UP TO|LIMIT(?=\s+(?:OF\s+)?\d))\b[^.;)]*/.exec(sFull);
     if (lim && !/EXCEED (?:THE )?(?:RECOMMENDED|PRESCRIBED) DOSE/.test(lim[0])) out.maxUnread = lim[0].trim();
   }
   // every duration on the line is kept ("for 7 days. Take until all gone" is both)

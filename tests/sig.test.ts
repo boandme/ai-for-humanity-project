@@ -770,4 +770,13 @@ describe("a count and times of day that disagree", () => {
     expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH DAILY AND 1000 MG AT BEDTIME")).ok).toBe(false);
     expect(dailyPlan(parseLabel("TAKE 1000 MG BY MOUTH DAILY")).sentence).toBe("Take 1000 mg, once a day.");
   });
+
+  it("reads more ways of writing the daily limit, and never drops a 'LIMIT 3 PER DAY'", () => {
+    const B = "TAKE 1 TABLET BY MOUTH EVERY 6 HOURS AS NEEDED FOR PAIN. ";
+    expect(parseLabel(B + "LIMIT 3 PER DAY").maxPerDay?.value).toBe(3);
+    expect(parseLabel(B + "NOT MORE THAN 2 DOSES PER DAY").maxPerDay?.value).toBe(2);
+    expect(parseLabel(B + "DO NOT TAKE MORE THAN 4 TABLETS IN A DAY").maxPerDay?.value).toBe(4);
+    expect(parseLabel(B + "DO NOT EXCEED 6 TABS/24H").maxPerDay?.value).toBe(6);
+    expect(parseLabel(B + "LIMIT CAFFEINE").maxPerDay).toBeUndefined();
+  });
 });

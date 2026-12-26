@@ -570,5 +570,17 @@ TAKE 1 TABLET BY MOUTH DAILY AND 1000 MG AT BEDTIME
 TAKE 1 TABLET BY MOUTH DAILY AT 8:00
   -> Take 1 tablet, once a day.
 TAKE 2 TABLETS (1000 MG) BY MOUTH DAILY
-  -> Take 2 tablets, once a day."
+  -> Take 2 tablets, once a day.
+TAKE 1 TABLET BY MOUTH EVERY 6 HOURS AS NEEDED FOR PAIN. LIMIT 3 PER DAY
+  -> Take 1 tablet every 6 hours only when needed for pain. No more than 3 in 24 hours.
+TAKE 1 TABLET BY MOUTH EVERY 6 HOURS AS NEEDED FOR PAIN. NOT MORE THAN 2 DOSES PER DAY
+  -> Take 1 tablet every 6 hours only when needed for pain. No more than 2 doses in 24 hours.
+TAKE 1 TABLET BY MOUTH EVERY 6 HOURS AS NEEDED FOR PAIN. DO NOT TAKE MORE THAN 4 TABLETS IN A DAY
+  -> Take 1 tablet every 6 hours only when needed for pain. No more than 4 tablets in 24 hours.
+TAKE 1 TABLET BY MOUTH EVERY 6 HOURS AS NEEDED FOR PAIN. DO NOT EXCEED 6 TABS/24H
+  -> Take 1 tablet every 6 hours only when needed for pain. No more than 6 tablets in 24 hours.
+TAKE 1 TABLET BY MOUTH EVERY 6 HOURS AS NEEDED FOR PAIN. MAX OF 4 PER DAY
+  -> Take 1 tablet every 6 hours only when needed for pain. No more than 4 in 24 hours.
+TAKE 1 TABLET BY MOUTH EVERY 6 HOURS AS NEEDED FOR PAIN. MAX 3G/DAY
+  -> REFUSED: The label sets a limit ClearLabel couldn't read ("max 3 g/day"). Go over it with your pharmacist rather than rely on this card."
 `;
