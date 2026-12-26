@@ -749,4 +749,10 @@ describe("a count and times of day that disagree", () => {
     expect(p.warnings).toEqual(["Use care when operating a car", "Take at the same time every day", "Check blood sugar regularly"]);
     expect(dailyPlan(p).sentence).toBe("Take 1 tablet, once a day.");
   });
+
+  it("'THRICE DAILY' is 3 times a day (was read as once); morning and night is twice, unless the label also says once daily", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH THRICE DAILY")).perDay).toEqual({ min: 3, max: 3 });
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH ONCE IN THE MORNING AND ONCE AT NIGHT")).perDay).toEqual({ min: 2, max: 2 });
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH ONCE DAILY IN THE MORNING AND EVENING")).ok).toBe(false);
+  });
 });

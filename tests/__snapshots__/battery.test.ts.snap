@@ -528,5 +528,17 @@ TAKE 1 TABLET BY MOUTH DAI LY
   -> REFUSED: How often to take it wasn't found.
 TAKE 1 TABLET BY MOUTH TWICE DAILY WITH FOOD OR MILK
   -> Take 1 tablet, 2 times a day. That is 2 tablets a day.
-     Food: with food or milk"
+     Food: with food or milk
+TAKE 1 TABLET BY MOUTH THRICE DAILY
+  -> Take 1 tablet, 3 times a day. That is 3 tablets a day.
+TAKE 1 TABLET BY MOUTH ONCE IN THE MORNING AND ONCE AT NIGHT
+  -> Take 1 tablet, 2 times a day, morning and evening. That is 2 tablets a day.
+TAKE 1 TABLET BY MOUTH IN THE MORNING AND AT NIGHT
+  -> Take 1 tablet, 2 times a day, morning and evening. That is 2 tablets a day.
+TAKE 1 TABLET BY MOUTH ONCE DAILY IN THE MORNING AND EVENING
+  -> REFUSED: The label's times of day don't match how often it says ("once a day, morning and evening"). ClearLabel won't pick one, so go over it with your pharmacist.
+TAKE 1 TABLET BY MOUTH EACH DAY
+  -> REFUSED: How often to take it wasn't found.
+TAKE 1 TABLET BY MOUTH 3 X DAILY
+  -> Take 1 tablet, 3 times a day. That is 3 tablets a day."
 `;

@@ -241,14 +241,14 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
       return { perDay: n, label: n === 1 ? "once a day" : `${n} times a day` };
     }, null],
     [/FOUR TIMES (A |PER |EACH )?DAY|FOUR TIMES DAILY|\bQID\b|4 TIMES (A |PER )?DAY|4 TIMES DAILY/, () => ({ perDay: 4, label: "4 times a day" }), null],
-    [/THREE TIMES (A |PER |EACH )?DAY|THREE TIMES DAILY|\bTID\b|3 TIMES (A |PER )?DAY|3 TIMES DAILY/, () => ({ perDay: 3, label: "3 times a day" }), null],
+    [/THREE TIMES (A |PER |EACH )?DAY|THREE TIMES DAILY|\bTHRICE (?:A |PER |EACH )?(?:DAY|DAILY)\b|\bTID\b|3 TIMES (A |PER )?DAY|3 TIMES DAILY/, () => ({ perDay: 3, label: "3 times a day" }), null],
     [/TWICE (A |PER |EACH )?DAY|TWICE DAILY|TWO TIMES (A |PER |EACH )?DAY|TWO TIMES DAILY|\bBID\b|2 TIMES (A |PER )?DAY|2 TIMES DAILY/, () => ({ perDay: 2, label: "2 times a day" }), null],
     [/BREAKFAST,? LUNCH,? AND (?:DINNER|SUPPER)/, () => ({ perDay: 3, label: "3 times a day, at breakfast, lunch and dinner" }), ["morning", "midday", "evening"]],
     [/BREAKFAST AND (?:DINNER|SUPPER)/, () => ({ perDay: 2, label: "2 times a day, at breakfast and dinner" }), ["morning", "evening"]],
     // "before meals and at bedtime" (AC and HS) is four times a day, never once at bedtime
     [/(BEFORE|WITH|AFTER) (?:EACH |ALL )?MEALS? AND (?:AT )?BEDTIME/, (m) => ({ perDay: 4, label: `4 times a day, ${m[1].toLowerCase()} meals and at bedtime` }), ["morning", "midday", "evening", "bedtime"]],
     [/\b(?:IN (?:THE )?AM AND (?:IN THE )?PM|AM AND PM|QAM AND QPM)\b/, () => ({ perDay: 2, label: "2 times a day, morning and evening" }), ["morning", "evening"]],
-    [/(?:EVERY |IN THE |EACH )?MORNING AND (?:EVERY |IN THE |EACH )?(?:EVENING|NIGHT)/, () => ({ perDay: 2, label: "2 times a day, morning and evening" }), ["morning", "evening"]],
+    [/(?:EVERY |IN THE |EACH )?MORNING AND (?:ONCE )?(?:EVERY |IN THE |EACH |AT )?(?:EVENING|NIGHT)/, () => ({ perDay: 2, label: "2 times a day, morning and evening" }), ["morning", "evening"]],
     [/(?:EVERY |IN THE |EACH )?MORNING AND (?:AT )?BEDTIME/, () => ({ perDay: 2, label: "2 times a day, morning and bedtime" }), ["morning", "bedtime"]],
     [/AT BEDTIME|BEFORE BEDTIME|\bQ?HS\b|AT NIGHT|EVERY NIGHT|NIGHTLY/, () => ({ perDay: 1, label: "once a day at bedtime" }), ["bedtime"]],
     [/EVERY MORNING|IN THE MORNING|EACH MORNING|BEFORE BREAKFAST(?! AND| OR)|\bQ ?AM\b|\bEVERY AM\b|\bIN THE AM\b|UPON RISING|ON RISING|\b(?:WITH|AT|AFTER) BREAKFAST\b(?! AND| OR|,)/, () => ({ perDay: 1, label: "once a day in the morning" }), ["morning"]],
@@ -290,6 +290,8 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
     const paired = /\bAND\b[^.;]*\b(?:BEDTIME|NIGHT|MORNING|EVENING|NOON)\b|\b(?:BREAKFAST|LUNCH|DINNER|SUPPER|MEALS?)\b|\b\d{1,2}(?::\d\d)? ?(?:AM|PM)\b/.test(s);
     if (pd && pd >= 2 && named.length === 1 && !paired) out.timeConflict = `${out.frequency!.value.label}, ${named[0]}`;
     else if (pd === 1 && named.length >= 2 && !/\bOR\b/.test(s)) out.timeConflict = `once a day, ${named.join(" and ")}`;
+    // "ONCE DAILY IN THE MORNING AND AT NIGHT": two times of day under a count of one
+    else if (pd === 2 && /morning and/.test(out.frequency!.value.label) && /\bONCE (?:A |PER |EACH )?DAY\b|\bONCE DAILY\b|\bQD\b|\b1 TIME (?:A |PER )?(?:DAY|DAILY)\b/.test(s)) out.timeConflict = `once a day, ${out.frequency!.value.label.replace(/^2 times a day, /, "")}`;
   }
   // a range of times a day ("1-2 TIMES DAILY", "ONCE OR TWICE DAILY") is not the larger number: as needed it is "up to",
   // on a schedule the card refuses rather than pick one
