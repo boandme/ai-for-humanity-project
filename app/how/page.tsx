@@ -16,7 +16,7 @@ export default function How() {
       <p className="mt-2">
         A parser finds the instruction block (it starts with a dosing verb such as TAKE, INHALE or INSTILL, and ends at the next field such as
         QTY). It fixes common OCR confusions (&ldquo;TAKE l TABLET&rdquo; → 1) and extracts the amount (including halves and ranges), form, route,
-        frequency (daily, BID, TID, QID, every N hours, at bedtime, weekly, every other day), as-needed use and reason, maximum per day, duration,
+        frequency (daily, BID, TID, QID, every N hours, at bedtime, weekly, every other day), as-needed use and reason, maximum per day, duration, when to start,
         food instructions and auxiliary warnings. Each field keeps the exact label text it came from.
       </p>
       <h2 className="mt-8 border-t-2 border-ink pt-3 text-2xl font-bold">3. Drug name matching</h2>
@@ -37,7 +37,7 @@ export default function How() {
       </ul>
       <h2 className="mt-8 border-t-2 border-ink pt-3 text-2xl font-bold">5. Testing</h2>
       <p className="mt-2">
-        121 automated tests, including a battery of 205 label wordings of the kinds pharmacies print, kept as a snapshot: any change to what a card says,
+        122 automated tests, including a battery of 215 label wordings of the kinds pharmacies print, kept as a snapshot: any change to what a card says,
         or to its Food line, shows up for review. They cover common phrasings and pharmacy shorthand (BID, B.I.D., QAM, HS, every 6 and
         8 hours, clock times, named meals and weekdays), amounts written many ways (&ldquo;one and one-half&rdquo;, &ldquo;1-1/2&rdquo;, a
         quarter tablet, &ldquo;.5 mL&rdquo;, &ldquo;1,000 mg&rdquo;, &ldquo;2.5MG&rdquo;, cc and teaspoons), OCR slips inside words

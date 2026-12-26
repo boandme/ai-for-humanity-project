@@ -115,7 +115,7 @@ export function Reader() {
   const uncertain = flag(amountSrc) || flag(freqSrc);
   const drugName = drug?.match?.name ?? parsed?.drug?.value.name;
   const speech = plan?.ok
-    ? `${drugName ? `${drugName}${parsed?.drug?.value.strength ? `, ${parsed.drug.value.strength.toLowerCase()}` : ""}. ` : ""}${plan.sentence}${parsed?.food ? ` Take it ${parsed.food.value}.` : ""}${parsed?.duration ? ` Continue ${parsed.duration.value}.` : ""}${parsed?.warnings.length ? ` Warnings: ${parsed.warnings.join(". ")}.` : ""} Check with your pharmacist if anything is unclear.`
+    ? `${drugName ? `${drugName}${parsed?.drug?.value.strength ? `, ${parsed.drug.value.strength.toLowerCase()}` : ""}. ` : ""}${plan.sentence}${parsed?.food ? ` Take it ${parsed.food.value}.` : ""}${parsed?.start ? ` Start ${parsed.start.value}.` : ""}${parsed?.duration ? ` Continue ${parsed.duration.value}.` : ""}${parsed?.warnings.length ? ` Warnings: ${parsed.warnings.join(". ")}.` : ""} Check with your pharmacist if anything is unclear.`
     : "";
 
   return (
@@ -248,6 +248,7 @@ export function Reader() {
                 )}
                 <dl className="mt-5 grid border-t-2 border-ink sm:grid-cols-2 sm:gap-x-6">
                   {parsed.food && <div className="border-b border-line py-3"><dt className="text-muted">Food</dt><dd className="text-xl font-bold">{parsed.food.value}</dd></div>}
+                  {parsed.start && <div className="border-b border-line py-3"><dt className="text-muted">Start</dt><dd className="text-xl font-bold">{parsed.start.value}</dd></div>}
                   {parsed.duration && <div className="border-b border-line py-3"><dt className="text-muted">How long</dt><dd className="text-xl font-bold">{parsed.duration.value}</dd></div>}
                   {parsed.route && <div className="border-b border-line py-3"><dt className="text-muted">How</dt><dd className="text-xl font-bold">{parsed.route.value}</dd></div>}
                   {parsed.quantity && <div className="border-b border-line py-3"><dt className="text-muted">In the bottle</dt><dd className="text-xl font-bold">{parsed.quantity.value}{daysInBottle(parsed, plan) !== null ? ` (about ${daysInBottle(parsed, plan)} days)` : ""}</dd></div>}

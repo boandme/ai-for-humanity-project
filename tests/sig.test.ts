@@ -678,4 +678,14 @@ describe("a count and times of day that disagree", () => {
     expect(dailyPlan(parseLabel("TAKE 1 TABLET TWICE DAILY, IN THE MORNING AND AT BEDTIME")).ok).toBe(true);
     expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH EVERY EVENING AT 6 PM")).ok).toBe(true);
   });
+
+  it("keeps when to start, every duration and a snack rule", () => {
+    expect(parseLabel("TAKE 1 TABLET BY MOUTH DAILY STARTING TOMORROW").start?.value).toBe("tomorrow");
+    expect(parseLabel("Take 1 tablet by mouth once weekly. Start on Monday").start?.value).toBe("on Monday");
+    expect(parseLabel("TAKE 1 TABLET DAILY BEGINNING 1/5/27").start?.value).toBe("on 1/5/27");
+    expect(parseLabel("TAKE 1 TABLET BY MOUTH DAILY").start).toBeUndefined();
+    expect(parseLabel("TAKE 1 TABLET BY MOUTH 3 TIMES DAILY FOR 7 DAYS. TAKE UNTIL ALL GONE").duration?.value).toBe("for 7 days, until all gone");
+    expect(parseLabel("TAKE 1 TABLET BY MOUTH WITH A SNACK AT BEDTIME").food?.value).toBe("with a snack");
+    expect(parseLabel("TAKE 1 TABLET DAILY. DO NOT TAKE WITH A SNACK").food).toBeUndefined();
+  });
 });

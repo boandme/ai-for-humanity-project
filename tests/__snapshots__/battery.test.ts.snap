@@ -178,7 +178,7 @@ APPLY A THIN LAYER TO AFFECTED AREA TWICE DAILY
   -> REFUSED: The amount per dose wasn't found.
 TAKE 2 CAPSULES BY MOUTH THREE TIMES DAILY WITH MEALS AND 1 CAPSULE WITH SNACKS
   -> REFUSED: The label has more than one step or amount ("and 1 capsule"). ClearLabel won't fold that into one daily plan, so go over it with your pharmacist.
-     Food: with meals
+     Food: with meals, with snacks
 TAKE 1 TABLET BY MOUTH EVERY OTHER DAY
   -> Take 1 tablet every other day.
 TAKE 1 TABLET BY MOUTH AT BEDTIME AS NEEDED FOR SLEEP
@@ -425,5 +425,26 @@ INSERT 1 SUPPOSITORY RECTALLY AT BEDTIME
 TAKE 1 TABLET BY MOUTH AS NEEDED FOR PAIN EVERY 6 HOURS
   -> Take 1 tablet every 6 hours only when needed.
 INSTILL 1 DROP IN EACH EYE AS NEEDED FOR DRYNESS
-  -> REFUSED: How often to take it wasn't found."
+  -> REFUSED: How often to take it wasn't found.
+TAKE ONE (1) TABLET BY MOUTH DAILY
+  -> Take 1 tablet, once a day.
+TAKE 1 (ONE) CAPSULE BY MOUTH THREE TIMES DAILY
+  -> Take 1 capsule, 3 times a day. That is 3 capsules a day.
+TAKE 1 TABLET BY MOUTH DAILY STARTING TOMORROW
+  -> Take 1 tablet, once a day.
+TAKE 1 TABLET BY MOUTH WITH A SNACK AT BEDTIME
+  -> Take 1 tablet, once a day at bedtime.
+     Food: with a snack
+TAKE 1 TABLET BY MOUTH 3 TIMES DAILY FOR 7 DAYS. TAKE UNTIL ALL GONE
+  -> Take 1 tablet, 3 times a day. That is 3 tablets a day.
+TAKE 2 CAPSULES BY MOUTH NOW, THEN 1 CAPSULE DAILY
+  -> REFUSED: The label has more than one step or amount ("then"). ClearLabel won't fold that into one daily plan, so go over it with your pharmacist.
+TAKE 1 TABLET BY MOUTH AT NOON
+  -> REFUSED: How often to take it wasn't found.
+TAKE 1 TABLET BY MOUTH EVERY 24 HOURS
+  -> Take 1 tablet, every 24 hours.
+TAKE 1 TABLET BY MOUTH EVERY 72 HOURS
+  -> Take 1 tablet every 72 hours (every 3 days).
+DISSOLVE 1 TABLET ON TONGUE EVERY 8 HOURS AS NEEDED FOR NAUSEA
+  -> Dissolve 1 tablet every 8 hours only when needed for nausea."
 `;
