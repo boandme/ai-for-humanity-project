@@ -1,3 +1,5 @@
+import { nameAgrees } from "@/lib/namematch";
+
 
 /**
  * Normalise an OCR'd drug name with the NLM RxNorm approximate-match API, then look up the patient-friendly
@@ -11,13 +13,16 @@ export async function GET(req: Request) {
     const r = await fetch(`https://rxnav.nlm.nih.gov/REST/approximateTerm.json?term=${encodeURIComponent(term)}&maxEntries=5`, { signal: AbortSignal.timeout(8000) });
     const d = await r.json();
     const cands: { rxcui: string; name?: string; score: string }[] = d?.approximateGroup?.candidate ?? [];
-    const best = cands.find((c) => c.name) ?? cands[0];
+    let best = cands.find((c) => c.name) ?? cands[0];
     if (!best) return Response.json({ ok: true, match: null });
     let name = best.name;
-    if (!name) {
-      const p = await fetch(`https://rxnav.nlm.nih.gov/REST/rxcui/${best.rxcui}/properties.json`, { signal: AbortSignal.timeout(8000) }).then((x) => x.json());
-      name = p?.properties?.name;
+    // candidates can come without a name, and an old RxNorm id has no properties: try the next few
+    for (const c of best.name ? [] : [...new Map(cands.map((x) => [x.rxcui, x])).values()].slice(0, 3)) {
+      const p = await fetch(`https://rxnav.nlm.nih.gov/REST/rxcui/${c.rxcui}/properties.json`, { signal: AbortSignal.timeout(8000) }).then((x) => x.json()).catch(() => null);
+      if (p?.properties?.name) { best = c; name = p.properties.name; break; }
     }
+    // a match that spells a different medicine is not a match: keep the label's own name and send no link
+    if (!name || !nameAgrees(term, name)) return Response.json({ ok: true, match: null, medlineplus: null });
     let link: string | null = null;
     try {
       const m = await fetch(

@@ -187,6 +187,9 @@ export function Reader() {
               {drug?.match && parsed.drug && drug.match.name.toUpperCase() !== parsed.drug.value.name && (
                 <p className="mt-1 text-sm text-muted">Label read as &ldquo;{parsed.drug.value.name}&rdquo;; matched to {drug.match.name} in the NLM RxNorm database.</p>
               )}
+              {drug && !drug.match && parsed.drug && (
+                <p className="mt-1 text-sm text-muted">This name wasn&rsquo;t found in the NLM RxNorm list as written. Check the spelling against the bottle.</p>
+              )}
               {drug?.medlineplus && <a className="mt-2 inline-block font-bold text-brand underline underline-offset-4 hover:decoration-2" href={drug.medlineplus} target="_blank" rel="noreferrer">About this medicine on MedlinePlus</a>}
             </div>
             {plan?.ok ? (
