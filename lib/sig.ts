@@ -113,6 +113,9 @@ function parseAmount(s: string): { min: number; max: number; source: string } | 
     }
     return WORD_NUM[x] ?? Number(x);
   };
+  // "1-1/2 TABLETS" is one and a half (a range would be "1-2"); "A TABLET" is one
+  s = s.replace(/\b(\d+)-(1\/2|1\/4|3\/4)\b/g, (_, n: string, f: string) => String(Number(n) + (f === "1/2" ? 0.5 : f === "1/4" ? 0.25 : 0.75)));
+  s = s.replace(/^\s*AN? (?=(?:TABLETS?|TABS?|CAPSULES?|CAPS?|PUFFS?|DROPS?|SUPPOSITORY|PATCH|PACKET|LOZENGE|SPRAY)\b)/, "1 ");
   // mixed numbers: "ONE AND ONE-HALF", "1 AND A HALF", "1 1/2" are 1.5, never 1
   s = s.replace(/\b(\d+|ONE|TWO|THREE|FOUR) (?:AND (?:ONE[- ]HALF|A HALF|1\/2)|1\/2)\b/g, (_, n: string) => String((WORD_NUM[n] ?? Number(n)) + 0.5));
   s = s.replace(/\bONE[- ]HALF\b/g, "1/2");

@@ -437,3 +437,12 @@ describe("clock times, meals and AM/PM", () => {
     expect(parseLabel("TAKE 1 TABLET BY MOUTH WITH BREAKFAST AND DINNER").food?.value).toBe("with breakfast and dinner");
   });
 });
+
+describe("hyphenated mixed numbers and 'a tablet'", () => {
+  it("1-1/2 tablets is one and a half; 1-2 tablets is a range; a tablet is one", () => {
+    expect(parseLabel("TAKE 1-1/2 TABLETS BY MOUTH DAILY").amount?.value).toEqual({ min: 1.5, max: 1.5 });
+    expect(parseLabel("TAKE 1-2 TABLETS BY MOUTH AT BEDTIME").amount?.value).toEqual({ min: 1, max: 2 });
+    expect(parseLabel("TAKE A TABLET BY MOUTH DAILY").amount?.value).toEqual({ min: 1, max: 1 });
+    expect(dailyPlan(parseLabel("APPLY A THIN LAYER TO AFFECTED AREA TWICE DAILY")).ok).toBe(false);
+  });
+});
