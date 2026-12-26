@@ -525,5 +525,8 @@ TAKE 1 TABLET BY MOUTH AS NEEOED
 TAKE 1 TABLET BY MOUTH EVERY 1Z HOURS
   -> REFUSED: How often to take it wasn't found.
 TAKE 1 TABLET BY MOUTH DAI LY
-  -> REFUSED: How often to take it wasn't found."
+  -> REFUSED: How often to take it wasn't found.
+TAKE 1 TABLET BY MOUTH TWICE DAILY WITH FOOD OR MILK
+  -> Take 1 tablet, 2 times a day. That is 2 tablets a day.
+     Food: with food or milk"
 `;

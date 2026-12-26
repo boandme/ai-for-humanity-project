@@ -254,6 +254,7 @@ const LABELS = [
   "TAKE 1 TABLET BY MOUTH AS NEEOED",
   "TAKE 1 TABLET BY MOUTH EVERY 1Z HOURS",
   "TAKE 1 TABLET BY MOUTH DAI LY",
+  "TAKE 1 TABLET BY MOUTH TWICE DAILY WITH FOOD OR MILK",
 ];
 
 it("every wording in the battery reads as recorded", () => {

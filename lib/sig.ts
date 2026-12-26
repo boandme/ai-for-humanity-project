@@ -393,7 +393,7 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   // "1 HOUR BEFORE OR 2 HOURS AFTER MEALS" is an empty-stomach rule, never just "after meals"; every food or water rule
   // on the line is kept, in order ("on an empty stomach, 30-60 minutes before breakfast")
   const T = "(?:\\d+(?: ?(?:-|TO) ?\\d+)?|ONE|TWO|THIRTY) (?:MINUTES?|MINS?|HOURS?|HRS?) (?:BEFORE|AFTER)", M = " (?:MEALS?|EATING|FOOD|A MEAL|BREAKFAST|LUNCH|DINNER|SUPPER|THE SAME MEAL(?: EACH DAY)?)";
-  const foodRe = new RegExp(`${T}(?:${M})? OR ${T}${M}|${T}${M}|` + /(?:BEFORE|AFTER|WITH) BREAKFAST,? (?:LUNCH,? )?AND (?:DINNER|SUPPER)|WITH (FOOD|MEALS?|A MEAL|MILK|BREAKFAST|LUNCH|DINNER|SUPPER|A SNACK|SNACKS?(?![A-Z]))|WITH (?:A FULL GLASS|PLENTY) OF WATER|ON AN EMPTY STOMACH|BEFORE (MEALS|BREAKFAST|EATING)|AFTER (MEALS|EATING)|30 MINUTES BEFORE [A-Z ]+/.source, "g");
+  const foodRe = new RegExp(`${T}(?:${M})? OR ${T}${M}|${T}${M}|` + /(?:BEFORE|AFTER|WITH) BREAKFAST,? (?:LUNCH,? )?AND (?:DINNER|SUPPER)|WITH (FOOD OR MILK|FOOD|MEALS?|A MEAL|MILK|BREAKFAST|LUNCH|DINNER|SUPPER|A SNACK|SNACKS?(?![A-Z]))|WITH (?:A FULL GLASS|PLENTY) OF WATER|ON AN EMPTY STOMACH|BEFORE (MEALS|BREAKFAST|EATING)|AFTER (MEALS|EATING)|30 MINUTES BEFORE [A-Z ]+/.source, "g");
   const foods = [...s.matchAll(foodRe)].map((m) => m[0]);
   // "TID AC" (before meals) and "BID PC" (after meals) right after a count are the food rule, not a dropped word
   // what to mix a powder in ("MIXED IN 8 OZ OF WATER") goes with the water rules
@@ -484,7 +484,7 @@ export function parseLabel(raw: string): ParsedLabel {
   // ("REMAIN UPRIGHT FOR 30 MINUTES", "DO NOT TAKE WITH OTHER NSAIDS"); limits with a number are read elsewhere
   for (const sent of text.split(/\n+|(?<=[A-Z)])\.\s+/)) {
     const t = sent.trim().replace(/\.$/, "");
-    if (!/^(?:DO NOT|DON'T|AVOID|MAY CAUSE|REMAIN|STAY|KEEP|STORE|USE CAUTION|CAUTION|CALL YOUR|IMPORTANT|PROTECT FROM|SEE ATTACHED|MAY BE HABIT|REMOVE|ROTATE|WASH HANDS|WAIT|RINSE|ALCOHOL|THIS (?:MEDICINE|MEDICATION|DRUG) MAY|MAY (?:DISCOLOR|MAKE|INCREASE)|NOT FOR|LIMIT|CHEW [A-Z ]*BEFORE SWALLOWING|FOR THE (?:EYES?|EARS?)\b|DISCARD \d+ DAYS)/.test(t)) continue;
+    if (!/^(?:DO NOT|DON'T|AVOID|MAY CAUSE|REMAIN|STAY|KEEP|STORE|USE CAUTION|USE CARE|CAUTION|TAKE AT THE SAME TIME|CHECK (?:YOUR )?(?:BLOOD|PULSE|HEART)|CALL YOUR|IMPORTANT|PROTECT FROM|SEE ATTACHED|MAY BE HABIT|REMOVE|ROTATE|WASH HANDS|WAIT|RINSE|ALCOHOL|THIS (?:MEDICINE|MEDICATION|DRUG) MAY|MAY (?:DISCOLOR|MAKE|INCREASE)|NOT FOR|LIMIT|CHEW [A-Z ]*BEFORE SWALLOWING|FOR THE (?:EYES?|EARS?)\b|DISCARD \d+ DAYS)/.test(t)) continue;
     if (WARNINGS.some(([re]) => re.test(t))) continue;
     if (/\d+\s*(?:TABLETS?|TABS?|CAPSULES?|CAPS?|DOSES?|PUFFS?|ML|MG)\b|EXCEED|MORE THAN|KEEP OUT OF (THE )?REACH|KEEP ALL MEDICINE/.test(t)) continue;
     const w = t.charAt(0) + t.slice(1).toLowerCase().replace(/\bnsaids\b/g, "NSAIDs");

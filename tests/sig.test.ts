@@ -742,4 +742,11 @@ describe("a count and times of day that disagree", () => {
     expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH AT BEDT1ME")).sentence).toBe("Take 1 tablet, once a day at bedtime.");
     expect(parseLabel("TAKE 1 TABLET BY MOUTH EVERY 6 HOUR5").fixes).toContain('read "HOUR5" as "HOURS"');
   });
+
+  it("keeps 'with food or milk' whole and more sticker lines in the label's words", () => {
+    expect(parseLabel("TAKE 1 TABLET BY MOUTH TWICE DAILY WITH FOOD OR MILK").food?.value).toBe("with food or milk");
+    const p = parseLabel("LISINOPRIL 10 MG TAB\nTAKE 1 TABLET BY MOUTH DAILY\nUSE CARE WHEN OPERATING A CAR\nTAKE AT THE SAME TIME EVERY DAY\nCHECK BLOOD SUGAR REGULARLY");
+    expect(p.warnings).toEqual(["Use care when operating a car", "Take at the same time every day", "Check blood sugar regularly"]);
+    expect(dailyPlan(p).sentence).toBe("Take 1 tablet, once a day.");
+  });
 });
