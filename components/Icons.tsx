@@ -38,7 +38,7 @@ export function SlotIcon({ slot, className = "h-12 w-12" }: { slot: Slot; classN
 
 export function DoseIcon({ form, fraction = 1, className = "h-9 w-9" }: { form: string; fraction?: number; className?: string }) {
   const half = fraction < 1;
-  if (form === "capsule")
+  if (form === "capsule" || form === "softgel")
     return (
       <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
         <g transform="rotate(-35 20 20)">
@@ -60,7 +60,7 @@ export function DoseIcon({ form, fraction = 1, className = "h-9 w-9" }: { form: 
         <path d="M24 26h8v6h-8z" fill="#c7d2fe" stroke="currentColor" strokeWidth="2" />
       </svg>
     );
-  if (form === "mL" || form === "teaspoon" || form === "tablespoon")
+  if (form === "mL" || form === "teaspoon" || form === "tablespoon" || form === "dropperful" || form === "capful")
     return (
       <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
         <path d="M8 8h24l-3 26H11z" fill="#fde68a" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />

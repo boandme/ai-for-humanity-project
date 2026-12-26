@@ -590,3 +590,17 @@ describe("numbers without a leading zero", () => {
     expect(p.fixes).toContain('read ".5" as "0.5"');
   });
 });
+
+describe("how numbers and units are written", () => {
+  it("'1,000 MG' is 1000 mg, never 1 mg; a number glued to its unit is read", () => {
+    expect(dailyPlan(parseLabel("TAKE 1,000 MG BY MOUTH DAILY")).sentence).toBe("Take 1000 mg, once a day.");
+    expect(dailyPlan(parseLabel("TAKE 2.5MG BY MOUTH DAILY")).sentence).toBe("Take 2.5 mg, once a day.");
+    expect(parseLabel("ACETAMINOPHEN 1,000 MG TABLET\nTAKE 1 TABLET DAILY").drug?.value.strength).toBe("1000 MG");
+  });
+  it("MLS and CC are mL; TSPS are teaspoons; a dropperful is not a drop", () => {
+    expect(dailyPlan(parseLabel("TAKE 10CC BY MOUTH TWICE DAILY")).sentence).toBe("Take 10 mL, 2 times a day. That is 20 mL a day.");
+    expect(dailyPlan(parseLabel("TAKE 10 MLS BY MOUTH DAILY")).sentence).toBe("Take 10 mL, once a day.");
+    expect(dailyPlan(parseLabel("TAKE 2 TSPS BY MOUTH DAILY")).sentence).toBe("Take 2 teaspoons, once a day.");
+    expect(dailyPlan(parseLabel("GIVE 1 DROPPERFUL BY MOUTH DAILY")).sentence).toBe("Give 1 dropperful, once a day.");
+  });
+});

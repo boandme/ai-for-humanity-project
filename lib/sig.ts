@@ -46,10 +46,11 @@ const FORMS: [RegExp, string][] = [
   [/TABLETS?|TABS?\b/, "tablet"],
   [/CAPSULES?|CAPS?\b/, "capsule"],
   [/PUFFS?|INHALATIONS?/, "puff"],
+  [/DROPPERFULS?|DROPPERS?\b/, "dropperful"],
   [/DROPS?|GTTS?\b/, "drop"],
-  [/TEASPOONS?(FUL)?|TSP\b/, "teaspoon"],
-  [/TABLESPOONS?(FUL)?|TBSP\b/, "tablespoon"],
-  [/\bML\b|MILLILITERS?/, "mL"],
+  [/TEASPOONS?(FULS?)?|TSPS?\b/, "teaspoon"],
+  [/TABLESPOONS?(FULS?)?|TBSPS?\b/, "tablespoon"],
+  [/\bMLS?\b|MILLILITERS?|\bCCS?\b/, "mL"],
   [/\bMG\b|MILLIGRAMS?/, "mg"],
   [/\bMCG\b|MICROGRAMS?/, "mcg"],
   [/\bGRAMS?\b|(?<=\d ?)G\b/, "g"],
@@ -88,6 +89,8 @@ export function cleanOcr(text: string): { text: string; fixes: string[] } {
     fixes.push(`read "${m.trim()}" as "${v} 1"`);
     return `${v} 1 `;
   });
+  // thousands written with a comma ("1,000 MG") are one number, never 1
+  t = t.replace(/\b(\d{1,3}),(\d{3})\b(?!,\d)/g, "$1$2");
   // a number written without its leading zero (".5 ML", ".25 MG") is 0.5, never 5
   t = t.replace(/(^|[\s(])\.(\d+)\b/gm, (m, pre, d) => {
     fixes.push(`read ".${d}" as "0.${d}"`);
@@ -149,6 +152,8 @@ const SLOTS_BY_COUNT: Record<number, Slot[]> = {
 export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction" | "drug" | "quantity" | "refills" | "warnings" | "fixes"> {
   // eye and ear abbreviations on drop labels (OU both eyes, OD right, OS left; AU, AD, AS for ears) and "nares";
   // only next to drops, because OD can mean "once daily" elsewhere and AS is an English word
+  // a number glued to its unit ("2.5MG", "10CC", "1TAB") reads like one with a space
+  instr = instr.replace(/\b(\d+(?:\.\d+)?)(MG|MCG|MLS?|CCS?|G|UNITS?|TABS?|TABLETS?|CAPS?|CAPSULES?|PUFFS?|DROPS?|TSP|TBSP)\b/g, "$1 $2");
   // dotted abbreviations ("B.I.D.", "Q.I.D.", "P.R.N.") read like the plain ones; the last dot stays as punctuation
   instr = instr.replace(/\b([A-Z])\.(?=[A-Z]\.)/g, "$1").replace(/\b([A-Z])\.(?=[A-Z]\.)/g, "$1");
   const drops = /\b(?:DROPS?|GTTS?)\b/.test(instr);

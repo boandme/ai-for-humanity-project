@@ -1,7 +1,31 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`every wording in the battery reads as recorded 1`] = `
-"TAKE .5 ML BY MOUTH DAILY
+"TAKE 1,000 MG BY MOUTH DAILY
+  -> Take 1000 mg, once a day.
+TAKE 1000MG BY MOUTH DAILY
+  -> Take 1000 mg, once a day.
+TAKE 2.5MG BY MOUTH DAILY
+  -> Take 2.5 mg, once a day.
+TAKE 10 MLS BY MOUTH TWICE DAILY
+  -> Take 10 mL, 2 times a day. That is 20 mL a day.
+TAKE 10CC BY MOUTH TWICE DAILY
+  -> Take 10 mL, 2 times a day. That is 20 mL a day.
+TAKE 2 TSPS BY MOUTH DAILY
+  -> Take 2 teaspoons, once a day.
+GIVE 1 DROPPERFUL BY MOUTH DAILY
+  -> Give 1 dropperful, once a day.
+TAKE 500 MG (1 TABLET) BY MOUTH TWICE DAILY
+  -> Take 500 mg, 2 times a day. That is 1000 mg a day.
+TAKE 2 X 500 MG TABLETS BY MOUTH DAILY
+  -> REFUSED: How often to take it wasn't found.
+TAKE 1 TABLET BY MOUTH 2 TIMES DAILY OR AS DIRECTED
+  -> Take 1 tablet, 2 times a day. That is 2 tablets a day. The label also says "as directed": follow any change your doctor or pharmacist gives you.
+TAKE 1-2 TABS PO Q4-6H PRN PAIN MAX 8 TABS/DAY
+  -> Take 1 to 2 tablets every 4 to 6 hours only when needed for pain. No more than 8 tablets in 24 hours.
+GIVE 0.8 ML BY MOUTH EVERY 6 HOURS AS NEEDED FOR FEVER
+  -> Give 0.8 mL every 6 hours only when needed for fever.
+TAKE .5 ML BY MOUTH DAILY
   -> Take 0.5 mL, once a day.
 TAKE 1.25 ML BY MOUTH TWICE DAILY
   -> Take 1.25 mL, 2 times a day. That is 2.5 mL a day.
