@@ -183,7 +183,7 @@ export function Reader() {
         {parsed && (
           <>
             <div className="card p-5">
-              <p className="text-3xl font-bold">{drugName ?? "Name not found"} {parsed.drug?.value.strength && <span className="text-muted">{parsed.drug.value.strength.toLowerCase()}</span>}</p>
+              <p className="text-[min(1.875rem,8vw)] font-bold [overflow-wrap:anywhere] sm:text-3xl">{drugName ?? "Name not found"} {parsed.drug?.value.strength && <span className="text-muted">{parsed.drug.value.strength.toLowerCase()}</span>}</p>
               {drug?.match && parsed.drug && drug.match.name.toUpperCase() !== parsed.drug.value.name && (
                 <p className="mt-1 text-sm text-muted">Label read as &ldquo;{parsed.drug.value.name}&rdquo;; matched to {drug.match.name} in the NLM RxNorm database.</p>
               )}
@@ -226,9 +226,9 @@ export function Reader() {
                       // measured amounts (5 mL, 500 mg) are written out: five cup pictures would read as five cups
                       const icons = n <= 6 && !MEASURED.has(parsed.form?.value ?? "");
                       return (
-                        <div key={s} className={`bin p-3 text-center ${on ? "bin-on" : "bin-off [&_svg]:opacity-40"}`}>
+                        <div key={s} className={`bin p-2 text-center sm:p-3 ${on ? "bin-on" : "bin-off [&_svg]:opacity-40"}`}>
                           <SlotIcon slot={s} className="mx-auto h-12 w-12 text-ink" />
-                          <p className="mt-1 text-lg font-bold">{SLOT_NAMES[s]}</p>
+                          <p className="mt-1 text-[min(1.125rem,9cqi)] font-bold">{SLOT_NAMES[s]}</p>
                           <div className="mt-2 flex min-h-9 flex-wrap justify-center gap-1 text-ink">
                             {on && icons && Array.from({ length: whole }, (_, i) => <DoseIcon key={i} form={parsed.form?.value ?? "tablet"} />)}
                             {on && icons && frac > 0 && <DoseIcon form={parsed.form?.value ?? "tablet"} fraction={frac} />}
