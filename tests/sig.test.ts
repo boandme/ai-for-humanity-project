@@ -658,3 +658,15 @@ describe("a sticker line never turns a schedule into as needed", () => {
     expect(dailyPlan(parseLabel("IBUPROFEN 200 MG TAB\nTAKE 1 TABLET EVERY 6 HOURS AS NEEDED FOR PAIN\nDO NOT TAKE MORE THAN 4 TABLETS IN 24 HOURS")).sentence).toBe("Take 1 tablet every 6 hours only when needed for pain. No more than 4 tablets in 24 hours.");
   });
 });
+
+describe("what not to do never sets the schedule", () => {
+  it("'DO NOT TAKE AT BEDTIME', 'DO NOT TAKE 2 TIMES A DAY' and 'DO NOT TAKE WITH FOOD' leave the card as the instruction says", () => {
+    const d = (w: string) => { const p = parseLabel(`LISINOPRIL 10 MG TAB\nTAKE 1 TABLET BY MOUTH DAILY\n${w}\nQTY: 30`); return { plan: dailyPlan(p), food: p.food?.value, warnings: p.warnings }; };
+    expect(d("DO NOT TAKE AT BEDTIME").plan.slots).toEqual(["morning"]);
+    expect(d("DO NOT TAKE 2 TIMES A DAY").plan.sentence).toBe("Take 1 tablet, once a day.");
+    const f = d("DO NOT TAKE WITH FOOD");
+    expect(f.food).toBeUndefined();
+    expect(f.warnings).toContain("Do not take with food");
+    expect(d("DO NOT TAKE MORE THAN 1 TABLET IN 24 HOURS").plan.ok).toBe(true);
+  });
+});

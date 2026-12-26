@@ -172,7 +172,10 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   const DAYS: Record<string, string> = { MON: "MONDAY", TUE: "TUESDAY", TUES: "TUESDAY", WED: "WEDNESDAY", THU: "THURSDAY", THUR: "THURSDAY", THURS: "THURSDAY", FRI: "FRIDAY", SAT: "SATURDAY", SUN: "SUNDAY" };
   const dayRe = /\b(MON|TUES?|WED|THU(?:RS?)?|FRI|SAT|SUN)\b(?!-)/g;
   if ((s0.match(dayRe) ?? []).length >= 2) s0 = s0.replace(dayRe, (d) => DAYS[d]);
-  const s = s0;
+  // a warning clause inside the instruction ("DO NOT TAKE AT BEDTIME", "CALL YOUR DOCTOR IF NEEDED") says what not to do:
+  // it never sets the schedule, the slot or the food rule. Limits are read from the full text (sFull).
+  const sFull = s0;
+  const s = s0.replace(/\b(?:DO NOT|DON'T|NEVER|AVOID|CALL (?:YOUR|THE|A)|CONTACT YOUR|NOTIFY|TELL YOUR|SEE YOUR|IF YOU (?:MISS|FORGET|HAVE QUESTIONS)|STOP TAKING|SEEK)\b(?! (?:EXCEED|TAKE MORE THAN|USE MORE THAN|GIVE MORE THAN)\b)[^.,;]*/g, " ");
   const out: ReturnType<typeof parseInstruction> = {};
   const verb = /\b(TAKE|INHALE|INSTILL|APPLY|USE|CHEW|DISSOLVE|PLACE|INSERT|INJECT|SPRAY|SWISH AND (?:SPIT|SWALLOW)|SWISH|DRINK|GIVE|PUT)\b/.exec(s);
   if (verb) out.verb = { value: verb[1].toLowerCase(), source: verb[0], certainty: 1 };
@@ -325,7 +328,7 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
     else if (hits.length > 1) out.multiStep = { value: hits[1][0].toLowerCase(), source: hits[1][0], certainty: 1 };
   }
   // "as needed" inside a warning or sticker ("CALL YOUR DOCTOR IF NEEDED", "DO NOT TAKE IF PAIN PERSISTS") is not the schedule
-  const sP = s.replace(/\b(?:DO NOT|DON'T|NEVER|CALL (?:YOUR|THE|A)|CONTACT YOUR|NOTIFY|TELL YOUR|SEE YOUR|IF YOU (?:MISS|FORGET|HAVE QUESTIONS)|STOP TAKING|SEEK)\b[^.;]*/g, " ");
+  const sP = s;
   const prn = /\b(AS NEEDED|IF NEEDED|WHEN NEEDED|\bPRN\b)(?:\s+(?:FOR|TO)\s+([A-Z ]+?))?(?=[.,;]|\s*\(|\s+(?:DO NOT|NOT TO|MAX|UP TO|$)|$)/.exec(sP);
   // the reason stops where the next instruction or warning starts ("for pain may cause drowsiness")
   const reason = prn?.[2]?.split(/\s+(?:MAY|DO|AVOID|TAKE|WITH|SHAKE|KEEP|REFRIGERATE|NOT|CAUTION)\b/)[0].trim().toLowerCase();
@@ -345,13 +348,13 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   const LIM = "(?:DO NOT EXCEED|NOT TO EXCEED|DO NOT TAKE MORE THAN|DO NOT USE MORE THAN|NO MORE THAN|MAXIMUM(?: OF)?|MAX(?:IMUM)?:?|UP TO)";
   const UNIT = "(TABLETS?|TABS?|CAPSULES?|CAPS?|DOSES?|TIMES|PUFFS?|SPRAYS?|DROPS?|PATCH(?:ES)?|ML|MG|LOZENGES?|PACKETS?)?";
   const PERIOD = "(?:\\s*(?:IN|PER|EVERY|A|\\/)\\s*(?:24 ?(?:HOURS?|HRS?)|DAY)|\\s+DAILY|\\s+A DAY)";
-  const max = new RegExp(`${LIM}\\s+(\\d+)\\s*${UNIT}${PERIOD}`).exec(s) ?? new RegExp(`MAX(?:IMUM)? DAILY DOSE:?\\s+(\\d+)\\s*${UNIT}`).exec(s);
+  const max = new RegExp(`${LIM}\\s+(\\d+)\\s*${UNIT}${PERIOD}`).exec(sFull) ?? new RegExp(`MAX(?:IMUM)? DAILY DOSE:?\\s+(\\d+)\\s*${UNIT}`).exec(sFull);
   if (max) {
     out.maxPerDay = { value: Number(max[1]), source: max[0], certainty: 1 };
     const u = max[2];
     if (u) out.maxUnit = /^TIMES|^DOSE/.test(u) ? "doses" : /^TAB/.test(u) ? "tablets" : /^CAP/.test(u) ? "capsules" : /^ML/.test(u) ? "mL" : /^MG/.test(u) ? "mg" : /^PATCH/.test(u) ? "patches" : u.toLowerCase().replace(/s?$/, "s");
   } else {
-    const lim = /\b(?:MAX(?:IMUM)?|EXCEED|NO MORE THAN|MORE THAN|UP TO)\b[^.;)]*/.exec(s);
+    const lim = /\b(?:MAX(?:IMUM)?|EXCEED|NO MORE THAN|MORE THAN|UP TO)\b[^.;)]*/.exec(sFull);
     if (lim && !/EXCEED (?:THE )?(?:RECOMMENDED|PRESCRIBED) DOSE/.test(lim[0])) out.maxUnread = lim[0].trim();
   }
   const dur = /FOR (\d+|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN|FOURTEEN) (DAYS?|WEEKS?|MONTHS?)|\bX ?(\d+) ?(DAYS?|WEEKS?|MONTHS?|D\b|WK\b)|UNTIL (ALL )?(GONE|FINISHED)/.exec(s);
@@ -447,7 +450,11 @@ export function parseLabel(raw: string): ParsedLabel {
   }
   // auxiliary stickers often carry the food instruction ("TAKE WITH FOOD OR MILK")
   if (!out.food) {
-    const food = /WITH (FOOD|MEALS?|A MEAL)( OR MILK)?|ON AN EMPTY STOMACH|WITH (?:A FULL GLASS|PLENTY) OF WATER/.exec(text);
+    // never from a "DO NOT TAKE WITH FOOD" sticker: that is the opposite rule
+    const food = text
+      .split(/\n+|(?<=[A-Z)])\.\s+/)
+      .map((t) => /WITH (FOOD|MEALS?|A MEAL)( OR MILK)?|ON AN EMPTY STOMACH|WITH (?:A FULL GLASS|PLENTY) OF WATER/.exec(t.replace(/\b(?:DO NOT|DON'T|NEVER|AVOID)\b[^.,;]*/g, " ")))
+      .find(Boolean);
     if (food) out.food = { value: food[0].toLowerCase(), source: food[0], certainty: 0.9 };
   }
   return out;

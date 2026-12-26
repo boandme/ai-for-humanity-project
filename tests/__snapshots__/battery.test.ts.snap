@@ -1,7 +1,18 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`every wording in the battery reads as recorded 1`] = `
-"TAKE 1 TABLET BY MOUTH 1-2 TIMES DAILY
+"TAKE 1 TABLET BY MOUTH DAILY. DO NOT TAKE AT BEDTIME
+  -> Take 1 tablet, once a day.
+TAKE 1 TABLET BY MOUTH DAILY. DO NOT TAKE WITH FOOD
+  -> Take 1 tablet, once a day.
+TAKE 1 TABLET BY MOUTH TWICE DAILY. CALL YOUR DOCTOR IF NEEDED
+  -> Take 1 tablet, 2 times a day. That is 2 tablets a day.
+TAKE 1 TABLET BY MOUTH DAILY AT 9 AM AND 9 PM. DO NOT TAKE AFTER 10 PM
+  -> Take 1 tablet, 2 times a day, at 9 AM and 9 PM. That is 2 tablets a day.
+TAKE 1 TABLET BY MOUTH DAILY, DO NOT CRUSH, WITH FOOD
+  -> Take 1 tablet, once a day.
+     Food: with food
+TAKE 1 TABLET BY MOUTH 1-2 TIMES DAILY
   -> REFUSED: The label gives a range of times a day ("1-2 times daily"). ClearLabel won't pick one, so ask your pharmacist how many times a day to take it.
 TAKE 1 TABLET BY MOUTH ONCE OR TWICE DAILY
   -> REFUSED: The label gives a range of times a day ("once or twice daily"). ClearLabel won't pick one, so ask your pharmacist how many times a day to take it.
