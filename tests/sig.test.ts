@@ -415,3 +415,25 @@ describe("warnings outside the known list", () => {
     expect(w).toEqual(["May cause drowsiness or dizziness"]);
   });
 });
+
+describe("clock times, meals and AM/PM", () => {
+  it("two clock times are twice a day; three are three times", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH DAILY AT 9 AM AND 9 PM")).perDay).toEqual({ min: 2, max: 2 });
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH AT 8 AM, 2 PM AND 8 PM")).slots).toEqual(["morning", "midday", "evening"]);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH 3 TIMES DAILY AT 8 AM AND 8 PM")).ok).toBe(false);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH DAILY AT 8 PM")).slots).toEqual(["evening"]);
+  });
+  it("before meals and at bedtime is four times a day", () => {
+    const d = dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH BEFORE MEALS AND AT BEDTIME"));
+    expect(d.perDay).toEqual({ min: 4, max: 4 });
+    expect(d.sentence).toContain("before meals and at bedtime");
+  });
+  it("QAM, QPM, AM and PM, and a single named meal", () => {
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH QAM")).slots).toEqual(["morning"]);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH QPM")).slots).toEqual(["evening"]);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH IN AM AND PM")).perDay).toEqual({ min: 2, max: 2 });
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH WITH DINNER")).slots).toEqual(["evening"]);
+    expect(dailyPlan(parseLabel("TAKE 1 TABLET BY MOUTH WITH LUNCH")).slots).toEqual(["midday"]);
+    expect(parseLabel("TAKE 1 TABLET BY MOUTH WITH BREAKFAST AND DINNER").food?.value).toBe("with breakfast and dinner");
+  });
+});

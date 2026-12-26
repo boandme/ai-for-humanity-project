@@ -126,6 +126,7 @@ function parseAmount(s: string): { min: number; max: number; source: string } | 
   return null;
 }
 
+const SLOT_ORDER: Slot[] = ["morning", "midday", "evening", "bedtime"];
 const SLOTS_BY_COUNT: Record<number, Slot[]> = {
   1: ["morning"],
   2: ["morning", "evening"],
@@ -193,11 +194,15 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
     [/TWICE (A |PER |EACH )?DAY|TWICE DAILY|TWO TIMES (A |PER |EACH )?DAY|TWO TIMES DAILY|\bBID\b|2 TIMES (A |PER )?DAY|2 TIMES DAILY/, () => ({ perDay: 2, label: "2 times a day" }), null],
     [/BREAKFAST,? LUNCH,? AND (?:DINNER|SUPPER)/, () => ({ perDay: 3, label: "3 times a day, at breakfast, lunch and dinner" }), ["morning", "midday", "evening"]],
     [/BREAKFAST AND (?:DINNER|SUPPER)/, () => ({ perDay: 2, label: "2 times a day, at breakfast and dinner" }), ["morning", "evening"]],
+    // "before meals and at bedtime" (AC and HS) is four times a day, never once at bedtime
+    [/(BEFORE|WITH|AFTER) (?:EACH |ALL )?MEALS? AND (?:AT )?BEDTIME/, (m) => ({ perDay: 4, label: `4 times a day, ${m[1].toLowerCase()} meals and at bedtime` }), ["morning", "midday", "evening", "bedtime"]],
+    [/\b(?:IN (?:THE )?AM AND (?:IN THE )?PM|AM AND PM|QAM AND QPM)\b/, () => ({ perDay: 2, label: "2 times a day, morning and evening" }), ["morning", "evening"]],
     [/(?:EVERY |IN THE |EACH )?MORNING AND (?:EVERY |IN THE |EACH )?(?:EVENING|NIGHT)/, () => ({ perDay: 2, label: "2 times a day, morning and evening" }), ["morning", "evening"]],
     [/(?:EVERY |IN THE |EACH )?MORNING AND (?:AT )?BEDTIME/, () => ({ perDay: 2, label: "2 times a day, morning and bedtime" }), ["morning", "bedtime"]],
     [/AT BEDTIME|BEFORE BEDTIME|\bQ?HS\b|AT NIGHT|EVERY NIGHT|NIGHTLY/, () => ({ perDay: 1, label: "once a day at bedtime" }), ["bedtime"]],
-    [/EVERY MORNING|IN THE MORNING|EACH MORNING|BEFORE BREAKFAST(?! AND| OR)/, () => ({ perDay: 1, label: "once a day in the morning" }), ["morning"]],
-    [/EVERY EVENING|IN THE EVENING/, () => ({ perDay: 1, label: "once a day in the evening" }), ["evening"]],
+    [/EVERY MORNING|IN THE MORNING|EACH MORNING|BEFORE BREAKFAST(?! AND| OR)|\bQ ?AM\b|\bEVERY AM\b|\bIN THE AM\b|UPON RISING|ON RISING|\b(?:WITH|AT|AFTER) BREAKFAST\b(?! AND| OR|,)/, () => ({ perDay: 1, label: "once a day in the morning" }), ["morning"]],
+    [/\b(?:WITH|AT|BEFORE|AFTER) LUNCH\b(?! AND| OR|,)/, () => ({ perDay: 1, label: "once a day at lunch" }), ["midday"]],
+    [/EVERY EVENING|IN THE EVENING|\bQ ?PM\b|\bEVERY PM\b|\b(?:WITH|AT|BEFORE|AFTER) (?:DINNER|SUPPER)\b/, () => ({ perDay: 1, label: "once a day in the evening" }), ["evening"]],
     [/ONCE (A |PER |EACH )?DAY|ONCE DAILY|\bDAILY\b|EVERY DAY|\bQD\b|ONE TIME (A |PER |EACH )?DAY|1 TIME (A |PER )?DAY/, () => ({ perDay: 1, label: "once a day" }), null],
   ];
   for (const [re, f, slots] of freqRules) {
@@ -220,6 +225,26 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
       }
       if (sl) out.slots = { value: sl, source: m[0], certainty: v.everyHours && v.everyHours < 6 ? 0.6 : 1 };
       break;
+    }
+  }
+  // two or more clock times are that many doses a day ("DAILY AT 9 AM AND 9 PM" is twice, not once); a count that
+  // disagrees with the times ("3 TIMES DAILY AT 8 AM AND 8 PM") leaves the frequency unread so the card refuses
+  {
+    const times = [...new Set([...s.matchAll(/\b(\d{1,2})(?::(\d\d))? ?(AM|PM|A\.M\.|P\.M\.)(?![A-Z])/g)].map((m) => `${Number(m[1])}${m[2] && m[2] !== "00" ? ":" + m[2] : ""} ${m[3].replace(/\./g, "")}`))];
+    if (times.length >= 2) {
+      const hour = (t: string) => (Number(t.split(/[: ]/)[0]) % 12) + (t.endsWith("PM") ? 12 : 0);
+      const slot = (h: number): Slot => (h >= 21 || h < 4 ? "bedtime" : h >= 17 ? "evening" : h >= 11 ? "midday" : "morning");
+      const n = times.length;
+      const label = `${n === 2 ? "2 times" : `${n} times`} a day, at ${times.slice(0, -1).join(", ")} and ${times[n - 1]}`;
+      const pd = out.frequency?.value.perDay;
+      if (!out.frequency || pd === 1 || pd === n) {
+        out.frequency = { value: { perDay: n, label }, source: times.join(" "), certainty: 1 };
+        const sl = [...new Set(times.map((t) => slot(hour(t))))];
+        out.slots = { value: SLOT_ORDER.filter((x) => sl.includes(x)), source: times.join(" "), certainty: sl.length === n ? 1 : 0.6 };
+      } else {
+        delete out.frequency;
+        delete out.slots;
+      }
     }
   }
   // a second amount or a second step ("1 tablet in the morning and 2 at bedtime", "3 on day 1, then 2 daily", a taper)
@@ -264,7 +289,7 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   }
   const dur = /FOR (\d+|ONE|TWO|THREE|FOUR|FIVE|SIX|SEVEN|EIGHT|NINE|TEN|FOURTEEN) (DAYS?|WEEKS?)|\bX ?(\d+) ?(DAYS?|WEEKS?|D\b|WK\b)|UNTIL (ALL )?(GONE|FINISHED)/.exec(s);
   if (dur) out.duration = { value: dur[3] ? `for ${dur[3]} ${dur[4] === "D" ? (dur[3] === "1" ? "day" : "days") : dur[4] === "WK" ? (dur[3] === "1" ? "week" : "weeks") : dur[4].toLowerCase()}` : dur[0].toLowerCase(), source: dur[0], certainty: 1 };
-  const food = /(?:BEFORE|AFTER) BREAKFAST,? (?:LUNCH,? )?AND (?:DINNER|SUPPER)|WITH (FOOD|MEALS?|A MEAL|MILK|BREAKFAST|LUNCH|DINNER|SUPPER)|ON AN EMPTY STOMACH|BEFORE (MEALS|BREAKFAST|EATING)|AFTER (MEALS|EATING)|30 MINUTES BEFORE [A-Z ]+/.exec(s);
+  const food = /(?:BEFORE|AFTER|WITH) BREAKFAST,? (?:LUNCH,? )?AND (?:DINNER|SUPPER)|WITH (FOOD|MEALS?|A MEAL|MILK|BREAKFAST|LUNCH|DINNER|SUPPER)|ON AN EMPTY STOMACH|BEFORE (MEALS|BREAKFAST|EATING)|AFTER (MEALS|EATING)|30 MINUTES BEFORE [A-Z ]+/.exec(s);
   if (food) out.food = { value: food[0].toLowerCase(), source: food[0], certainty: 1 };
   return out;
 }
