@@ -30,3 +30,36 @@ export function nameAgrees(labelName: string, matchName: string): boolean {
   const mw = words(matchName, false);
   return words(labelName, true).some((w) => mw.some((m) => close(w, m)));
 }
+
+/**
+ * Dose forms, so a match for the same medicine in another form isn't shown as the label's medicine: RxNorm's nearest
+ * entry for "METFORMIN ER" is an extended-release suspension, and for "POTASSIUM CHLORIDE ER" a capsule, while the
+ * bottle holds tablets.
+ */
+const FORMS: [string, RegExp][] = [
+  ["tablet", /\bTAB(?:LET)?S?\b/],
+  ["capsule", /\bCAP(?:SULE)?S?\b/],
+  ["suspension", /\bSUSP(?:ENSION)?\b/],
+  ["solution", /\bSOL(?:N|UTION)\b/],
+  ["cream", /\bCREAM\b/],
+  ["ointment", /\bOINT(?:MENT)?\b/],
+  ["patch", /\bPATCH\b|TRANSDERMAL SYSTEM/],
+  ["inhaler", /\bINHALER\b|\bHFA\b|\bINH\b/],
+  ["drops", /\bDROPS?\b|OPHTHALMIC SOLUTION|OTIC SOLUTION/],
+];
+export const FORM_KEYS = FORMS.map(([k]) => k);
+
+/** The dose form a text names ("20 MEQ TAB", "Extended Release Oral Tablet"), or null if it names none. */
+export function formOf(text: string): string | null {
+  const t = text.toUpperCase();
+  // eye and ear solutions are drops, not an oral solution
+  if (FORMS[8][1].test(t)) return "drops";
+  for (const [k, re] of FORMS) if (re.test(t)) return k;
+  return null;
+}
+
+/** A match agrees with the label's form when either names no form, or both name the same one. */
+export function formAgrees(labelForm: string | null, matchName: string): boolean {
+  const m = formOf(matchName);
+  return !labelForm || !m || m === labelForm;
+}

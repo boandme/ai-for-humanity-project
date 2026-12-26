@@ -446,5 +446,12 @@ TAKE 1 TABLET BY MOUTH EVERY 24 HOURS
 TAKE 1 TABLET BY MOUTH EVERY 72 HOURS
   -> Take 1 tablet every 72 hours (every 3 days).
 DISSOLVE 1 TABLET ON TONGUE EVERY 8 HOURS AS NEEDED FOR NAUSEA
-  -> Dissolve 1 tablet every 8 hours only when needed for nausea."
+  -> Dissolve 1 tablet every 8 hours only when needed for nausea.
+TAKE 20 MEQ BY MOUTH DAILY
+  -> Take 20 mEq, once a day.
+TAKE 10 MEQ BY MOUTH TWICE DAILY WITH FOOD
+  -> Take 10 mEq, 2 times a day. That is 20 mEq a day.
+     Food: with food
+TAKE 2 TABLETS (20 MEQ) BY MOUTH TWICE DAILY
+  -> Take 2 tablets, 2 times a day. That is 4 tablets a day."
 `;

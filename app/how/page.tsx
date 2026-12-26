@@ -22,7 +22,9 @@ export default function How() {
       <h2 className="mt-8 border-t-2 border-ink pt-3 text-2xl font-bold">3. Drug name matching</h2>
       <p className="mt-2">
         Only the drug name is sent out: to the NLM RxNorm approximate-match service to correct misreadings, then to MedlinePlus
-        Connect for a patient-friendly information page. No other label text, and no photo, leaves the device.
+        Connect for a patient-friendly information page. No other label text, and no photo, leaves the device. A match is
+        shown only when it spells the same medicine in the same dose form as the bottle (RxNorm&rsquo;s nearest entry for
+        &ldquo;METFORMIN ER&rdquo; is a liquid, not the tablet); otherwise the card keeps the label&rsquo;s own name.
       </p>
       <h2 className="mt-8 border-t-2 border-ink pt-3 text-2xl font-bold">4. Showing the day, safely</h2>
       <ul className="mt-2 list-disc space-y-1.5 pl-6">
@@ -37,7 +39,7 @@ export default function How() {
       </ul>
       <h2 className="mt-8 border-t-2 border-ink pt-3 text-2xl font-bold">5. Testing</h2>
       <p className="mt-2">
-        123 automated tests, including a battery of 215 label wordings of the kinds pharmacies print, kept as a snapshot: any change to what a card says,
+        125 automated tests, including a battery of 218 label wordings of the kinds pharmacies print, kept as a snapshot: any change to what a card says,
         or to its Food line, shows up for review. They cover common phrasings and pharmacy shorthand (BID, B.I.D., QAM, HS, every 6 and
         8 hours, clock times, named meals and weekdays), amounts written many ways (&ldquo;one and one-half&rdquo;, &ldquo;1-1/2&rdquo;, a
         quarter tablet, &ldquo;.5 mL&rdquo;, &ldquo;1,000 mg&rdquo;, &ldquo;2.5MG&rdquo;, cc and teaspoons), OCR slips inside words

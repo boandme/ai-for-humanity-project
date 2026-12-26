@@ -1,10 +1,10 @@
-import { nameAgrees } from "@/lib/namematch";
+import { FORM_KEYS, formAgrees, nameAgrees } from "@/lib/namematch";
 
 
 /**
  * Normalise an OCR'd drug name with the NLM RxNorm approximate-match API, then look up the patient-friendly
  * MedlinePlus page through MedlinePlus Connect. Both are free public NLM services that need no key.
- * Only the drug name is sent, never other label text.
+ * Only the drug name is sent to NLM, never other label text; the label's dose form ("tablet") only picks among the answers.
  */
 export async function GET(req: Request) {
   const term = (new URL(req.url).searchParams.get("term") ?? "").replace(/[^A-Za-z0-9 \-]/g, " ").trim().slice(0, 60);
@@ -13,7 +13,10 @@ export async function GET(req: Request) {
     const r = await fetch(`https://rxnav.nlm.nih.gov/REST/approximateTerm.json?term=${encodeURIComponent(term)}&maxEntries=5`, { signal: AbortSignal.timeout(8000) });
     const d = await r.json();
     const cands: { rxcui: string; name?: string; score: string }[] = d?.approximateGroup?.candidate ?? [];
-    let best = cands.find((c) => c.name) ?? cands[0];
+    const form = new URL(req.url).searchParams.get("form");
+    const labelForm = form && FORM_KEYS.includes(form) ? form : null;
+    // the nearest named entry, unless it is another dose form and a later one is the label's form
+    let best = cands.find((c) => c.name && formAgrees(labelForm, c.name)) ?? cands.find((c) => c.name) ?? cands[0];
     if (!best) return Response.json({ ok: true, match: null });
     let name = best.name;
     // candidates can come without a name, and an old RxNorm id has no properties: try the next few
@@ -23,6 +26,7 @@ export async function GET(req: Request) {
     }
     // a match that spells a different medicine is not a match: keep the label's own name and send no link
     if (!name || !nameAgrees(term, name)) return Response.json({ ok: true, match: null, medlineplus: null });
+    const sameForm = formAgrees(labelForm, name);
     let link: string | null = null;
     try {
       const m = await fetch(
@@ -35,7 +39,8 @@ export async function GET(req: Request) {
       link = null;
     }
     return Response.json(
-      { ok: true, match: { rxcui: best.rxcui, name, score: Number(best.score) }, medlineplus: link },
+      // another dose form of the same medicine: keep the label's name on the card, but the MedlinePlus page still applies
+      { ok: true, match: sameForm ? { rxcui: best.rxcui, name, score: Number(best.score) } : null, otherForm: sameForm ? null : name, medlineplus: link },
       { headers: { "Cache-Control": "public, max-age=86400" } },
     );
   } catch {

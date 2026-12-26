@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { DoseIcon, SlotIcon, SpeakerIcon, WarnIcon } from "./Icons";
 import { dailyPlan, daysInBottle, MEASURED, parseLabel, type ParsedLabel, type Slot } from "@/lib/sig";
 import { fieldConfidence, recognize, type OcrResult } from "@/lib/ocr";
+import { formOf } from "@/lib/namematch";
 import { addEntry, amountText, dayView, entryFrom, SLOTS, type DayEntry } from "@/lib/myday";
 
 const DAY_KEY = "clearlabel-myday-v1";
@@ -30,7 +31,7 @@ const SAMPLES = [
 const SLOT_NAMES: Record<Slot, string> = { morning: "Morning", midday: "Midday", evening: "Evening", bedtime: "Bedtime" };
 const ALL_SLOTS: Slot[] = ["morning", "midday", "evening", "bedtime"];
 
-interface Drug { match: { rxcui: string; name: string; score: number } | null; medlineplus?: string | null }
+interface Drug { match: { rxcui: string; name: string; score: number } | null; otherForm?: string | null; medlineplus?: string | null }
 
 function speak(text: string) {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
@@ -56,6 +57,8 @@ export function Reader() {
 
 
   const parsed: ParsedLabel | null = useMemo(() => (text.trim() ? parseLabel(text) : null), [text]);
+  // the bottle's dose form, from the drug line ("20 MEQ TAB") or else the instruction ("TAKE 1 CAPSULE")
+  const labelForm = parsed?.drug ? formOf(parsed.drug.source) ?? (parsed.form && ["tablet", "capsule"].includes(parsed.form.value) ? parsed.form.value : null) : null;
   const plan = useMemo(() => (parsed ? dailyPlan(parsed) : null), [parsed]);
   const [myDay, setMyDay] = useState<DayEntry[]>([]);
   useEffect(() => {
@@ -76,12 +79,13 @@ export function Reader() {
     setDrug(null);
     if (!name) return;
     const c = new AbortController();
-    apiFetch(`/api/drug?term=${encodeURIComponent(name)}`, { signal: c.signal })
+    const form = labelForm ? `&form=${labelForm}` : "";
+    apiFetch(`/api/drug?term=${encodeURIComponent(name)}${form}`, { signal: c.signal })
       .then((r) => r.json())
       .then((d) => d.ok && setDrug(d))
       .catch(() => {});
     return () => c.abort();
-  }, [parsed?.drug?.value.name]);
+  }, [parsed?.drug?.value.name, labelForm]);
 
   async function run(src: Blob | string, preview: string) {
     setErr(null);
@@ -187,7 +191,10 @@ export function Reader() {
               {drug?.match && parsed.drug && drug.match.name.toUpperCase() !== parsed.drug.value.name && (
                 <p className="mt-1 text-sm text-muted">Label read as &ldquo;{parsed.drug.value.name}&rdquo;; matched to {drug.match.name} in the NLM RxNorm database.</p>
               )}
-              {drug && !drug.match && parsed.drug && (
+              {drug && !drug.match && drug.otherForm && parsed.drug && (
+                <p className="mt-1 text-sm text-muted">The NLM RxNorm database lists this medicine, but its nearest entry is another form ({drug.otherForm}), so the label&rsquo;s own name is shown.</p>
+              )}
+              {drug && !drug.match && !drug.otherForm && parsed.drug && (
                 <p className="mt-1 text-sm text-muted">This name wasn&rsquo;t found in the NLM RxNorm list as written. Check the spelling against the bottle.</p>
               )}
               {drug?.medlineplus && <a className="mt-2 inline-block font-bold text-brand underline underline-offset-4 hover:decoration-2" href={drug.medlineplus} target="_blank" rel="noreferrer">About this medicine on MedlinePlus</a>}

@@ -701,4 +701,13 @@ describe("a count and times of day that disagree", () => {
     expect(L("DISP: 60").quantity?.value).toBe(60);
     expect(L("NO REFILLS").instruction).toBe("TAKE 1 TABLET BY MOUTH TWICE DAILY");
   });
+
+  it("reads mEq (potassium) as a measured amount and keeps the drug line; keeps 'B-12' in a name", () => {
+    const p = parseLabel("POTASSIUM CHLORIDE ER 20 MEQ TAB\nTAKE 20 MEQ BY MOUTH DAILY\nQTY: 30");
+    expect(p.drug?.value).toEqual({ name: "POTASSIUM CHLORIDE ER", strength: "20 MEQ" });
+    const d = dailyPlan(p);
+    expect(d.sentence).toBe("Take 20 mEq, once a day.");
+    expect(daysInBottle(p, d)).toBeNull();
+    expect(parseLabel("VITAMIN B-12 1000 MCG\nTAKE 1 TABLET BY MOUTH DAILY").drug?.value.name).toBe("VITAMIN B-12");
+  });
 });

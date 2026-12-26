@@ -59,6 +59,7 @@ const FORMS: [RegExp, string][] = [
   [/\bMLS?\b|MILLILITERS?|\bCCS?\b/, "mL"],
   [/\bMG\b|MILLIGRAMS?/, "mg"],
   [/\bMCG\b|MICROGRAMS?/, "mcg"],
+  [/\bMEQ\b|MILLIEQUIVALENTS?/, "mEq"],
   [/\bGRAMS?\b|(?<=\d ?)G\b/, "g"],
   [/SOFTGELS?|SOFT ?GELS?/, "softgel"],
   [/CAPLETS?/, "caplet"],
@@ -162,7 +163,7 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   // OCR and typing slips: "TWICE-DAILY", "TAKE1 TABLET", "EVERY8 HOURS"
   instr = instr.replace(/\b(TWICE|ONCE|THREE TIMES|FOUR TIMES|TIMES)-(DAILY|A DAY)\b/g, "$1 $2").replace(/\b(TAKE|USE|GIVE|INHALE|INSTILL|APPLY|EVERY|CHEW|INSERT|INJECT)(\d)/g, "$1 $2");
   // a number glued to its unit ("2.5MG", "10CC", "1TAB") reads like one with a space
-  instr = instr.replace(/\b(\d+(?:\.\d+)?)(MG|MCG|MLS?|CCS?|G|UNITS?|TABS?|TABLETS?|CAPS?|CAPSULES?|PUFFS?|DROPS?|TSP|TBSP)\b/g, "$1 $2");
+  instr = instr.replace(/\b(\d+(?:\.\d+)?)(MG|MCG|MEQ|MLS?|CCS?|G|UNITS?|TABS?|TABLETS?|CAPS?|CAPSULES?|PUFFS?|DROPS?|TSP|TBSP)\b/g, "$1 $2");
   // dotted abbreviations ("B.I.D.", "Q.I.D.", "P.R.N.") read like the plain ones; the last dot stays as punctuation
   instr = instr.replace(/\b([A-Z])\.(?=[A-Z]\.)/g, "$1").replace(/\b([A-Z])\.(?=[A-Z]\.)/g, "$1");
   const drops = /\b(?:DROPS?|GTTS?)\b/.test(instr);
@@ -366,7 +367,7 @@ export function parseInstruction(instr: string): Omit<ParsedLabel, "instruction"
   if (max) {
     out.maxPerDay = { value: Number(max[1]), source: max[0], certainty: 1 };
     const u = max[2];
-    if (u) out.maxUnit = /^TIMES|^DOSE/.test(u) ? "doses" : /^TAB/.test(u) ? "tablets" : /^CAP/.test(u) ? "capsules" : /^ML/.test(u) ? "mL" : /^MG/.test(u) ? "mg" : /^PATCH/.test(u) ? "patches" : u.toLowerCase().replace(/s?$/, "s");
+    if (u) out.maxUnit = /^TIMES|^DOSE/.test(u) ? "doses" : /^TAB/.test(u) ? "tablets" : /^CAP/.test(u) ? "capsules" : /^ML/.test(u) ? "mL" : /^MG/.test(u) ? "mg" : /^MEQ/.test(u) ? "mEq" : /^PATCH/.test(u) ? "patches" : u.toLowerCase().replace(/s?$/, "s");
   } else {
     const lim = /\b(?:MAX(?:IMUM)?|EXCEED|NO MORE THAN|MORE THAN|UP TO)\b[^.;)]*/.exec(sFull);
     if (lim && !/EXCEED (?:THE )?(?:RECOMMENDED|PRESCRIBED) DOSE/.test(lim[0])) out.maxUnread = lim[0].trim();
@@ -418,7 +419,7 @@ export function parseLabel(raw: string): ParsedLabel {
     .flatMap((l) => {
       // only a drug line run into the instruction ("LISINOPRIL 10MG TAB TAKE 1 TABLET..."), never a warning ("DO NOT TAKE 2")
       const m = /\s((?:TAKE|INSTILL|INHALE|APPLY|INSERT|INJECT|CHEW|DISSOLVE|PLACE|USE|GIVE)\s+(?:\d|ONE\b|TWO\b|THREE\b|HALF\b|A\s+TABLET|AN?\s+CAPSULE).*)$/.exec(l);
-      return m && /\d\s?(?:MG|MCG|G|ML|UNITS?|%)\b[^]*$/.test(l.slice(0, m.index)) && !/\b(?:NOT|NEVER|IF|WHEN|DON'T)\s*$/.test(l.slice(0, m.index)) ? [l.slice(0, m.index), m[1]] : [l];
+      return m && /\d\s?(?:MG|MCG|G|ML|MEQ|UNITS?|%)\b[^]*$/.test(l.slice(0, m.index)) && !/\b(?:NOT|NEVER|IF|WHEN|DON'T)\s*$/.test(l.slice(0, m.index)) ? [l.slice(0, m.index), m[1]] : [l];
     })
     .map((l) => l.trim().replace(/^(?:[*•|>\-]+|\d{1,2}[).]|\(\d{1,2}\))\s*/, "").replace(/^(?:SIG|DIRECTIONS(?: FOR USE)?|INSTRUCTIONS|DIR)\s*[:.\-]\s*/, "").trim())
     .filter(Boolean);
@@ -435,7 +436,7 @@ export function parseLabel(raw: string): ParsedLabel {
   if (i0 >= 0) {
     const parts = [lines[i0]];
     for (let i = i0 + 1; i < lines.length && parts.length < 4; i++) {
-      if (fieldRe.test(lines[i]) || /\b\d+\s?(MG|MCG|G|ML|%)\b/.test(lines[i])) break;
+      if (fieldRe.test(lines[i]) || /\b\d+\s?(MG|MCG|G|ML|MEQ|%)\b/.test(lines[i])) break;
       parts.push(lines[i]);
     }
     instruction = parts.join(" ").replace(/\s+/g, " ").trim();
@@ -443,16 +444,16 @@ export function parseLabel(raw: string): ParsedLabel {
   const out: ParsedLabel = { instruction, warnings: [], fixes, ...(instruction ? parseInstruction(instruction) : {}) };
   // drug + strength: a line with a strength unit, not the instruction
   // combination products write both strengths: "5-325 MG", "10/325 MG", or "10/325" before the form
-  const strengthRe = /\b(\d+(?:\.\d+)?(?:\s?[-\/]\s?\d+(?:\.\d+)?)?\s?(?:MG|MCG|G|ML|%|UNITS?)(?:\/\s?\d*\s?(?:ML|MG|ACTUATIONS?|ACTUATION|ACT|SPRAY|DOSE|HRS?|HOURS?|H|DAY))?|\d+(?:\.\d+)?\/\d+(?:\.\d+)?(?=\s+(?:TABS?|TABLETS?|CAPS?|CAPSULES?)\b))(?![\w\/])/;
+  const strengthRe = /\b(\d+(?:\.\d+)?(?:\s?[-\/]\s?\d+(?:\.\d+)?)?\s?(?:MG|MCG|G|ML|MEQ|%|UNITS?)(?:\/\s?\d*\s?(?:ML|MG|ACTUATIONS?|ACTUATION|ACT|SPRAY|DOSE|HRS?|HOURS?|H|DAY))?|\d+(?:\.\d+)?\/\d+(?:\.\d+)?(?=\s+(?:TABS?|TABLETS?|CAPS?|CAPSULES?)\b))(?![\w\/])/;
   const drugLine = lines.find((l) => strengthRe.test(l) && !verbRe.test(l) && !fieldRe.test(l));
   if (drugLine) {
     const st = strengthRe.exec(drugLine)!;
     const name = drugLine
       .slice(0, st.index)
       .replace(/^(RX|DRUG|MEDICATION)[:#]?\s*/, "")
-      // letters and digits inside a word stay ("VITAMIN D3", "B12"); standalone numbers go
+      // letters and digits inside a word stay ("VITAMIN D3", "B12", "B-12"); standalone numbers go
       .replace(/[^A-Z0-9\-\/ ]/g, " ")
-      .replace(/(?<![A-Z0-9])[0-9][0-9\-\/]*(?![A-Z0-9])/g, " ")
+      .replace(/(?<![A-Z0-9]|[A-Z]-)[0-9][0-9\-\/]*(?![A-Z0-9])/g, " ")
       .replace(/[-\/]\s*$/, "")
       .trim()
       .replace(/\s+/g, " ");
@@ -497,7 +498,7 @@ export interface Plan {
 }
 
 /** units measured out rather than counted: no plural, no "half a" */
-export const MEASURED = new Set(["mL", "mg", "mcg", "g"]);
+export const MEASURED = new Set(["mL", "mg", "mcg", "mEq", "g"]);
 const UNIT_PL = (u: string, n: number) => (n <= 1 || MEASURED.has(u) ? u : u === "suppository" ? "suppositories" : `${u}s`);
 const fmtN = (n: number, unit?: string) => (MEASURED.has(unit ?? "") || unit === "unit" ? String(n) : n === 0.5 ? "half a" : n === 0.25 ? "a quarter of a" : n === 0.75 ? "three quarters of a" : n > 1 && n % 1 === 0.5 ? `${Math.floor(n)} and a half` : String(n));
 
@@ -540,7 +541,7 @@ export function dailyPlan(p: ParsedLabel): Plan {
   const place = pair ? `in each ${pair[2].toLowerCase()}` : side ? `in the ${side[1].toLowerCase()} ${side[2].toLowerCase()}` : null;
   const doseText = a.min === a.max ? `${fmtN(a.min, unit)} ${UNIT_PL(unit, a.min)}` : `${fmtLo(a.min)} to ${fmtN(a.max, unit)} ${UNIT_PL(unit, a.max)}`;
   if (p.asNeeded) {
-    const max = p.maxPerDay ? ` No more than ${p.maxPerDay.value}${p.maxUnit ? ` ${p.maxPerDay.value === 1 && p.maxUnit !== "mL" && p.maxUnit !== "mg" ? p.maxUnit.replace(/(es|s)$/, "") : p.maxUnit}` : ""} in 24 hours.` : "";
+    const max = p.maxPerDay ? ` No more than ${p.maxPerDay.value}${p.maxUnit ? ` ${p.maxPerDay.value === 1 && !MEASURED.has(p.maxUnit) ? p.maxUnit.replace(/(es|s)$/, "") : p.maxUnit}` : ""} in 24 hours.` : "";
     return {
       ok: true,
       reasons,
